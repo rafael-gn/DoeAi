@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.doeai.ui.animacao.efeitoBotao
+import com.example.doeai.ui.mascaras.MascaraCnpj
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.example.doeai.ui.theme.Medidas
 import com.example.doeai.ui.theme.Paleta
 
@@ -79,6 +81,7 @@ fun LoginScreen(
                 onValueChange = viewModel::alterarNome,
                 label = { Text("Nome") },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -115,6 +118,8 @@ fun LoginScreen(
                 label = { Text("CNPJ (opcional)") },
                 placeholder = { Text("00.000.000/0000-00") },
                 singleLine = true,
+                visualTransformation = MascaraCnpj,   // mostra 11.222.333/0001-81
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                 supportingText = { Text("Preencha só se você representa um instituto que recebe doações") },
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()

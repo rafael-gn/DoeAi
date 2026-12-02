@@ -48,6 +48,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
+import com.example.doeai.ui.mascaras.MascaraCnpj
+import com.example.doeai.ui.mascaras.MascaraHora
+import com.example.doeai.ui.mascaras.MascaraTelefone
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -137,6 +141,7 @@ fun FormularioPontoConteudo(
             // Travado quando a caixa está marcada (usa o CNPJ da conta) ou quando outro instituto valida o ponto
             CampoTexto(
                 "CNPJ *", estado.cnpj, estado.erros[Campo.CNPJ], dica = "Ex.: 12.345.678/0001-95",
+                mascara = MascaraCnpj,
                 habilitado = !estado.validarDoacoes && !estado.vinculadoAOutro,
             ) {
                 onMudar(Campo.CNPJ, it)
@@ -186,16 +191,16 @@ fun FormularioPontoConteudo(
             }
             CampoTexto(
                 "Telefone", estado.telefone, estado.erros[Campo.TELEFONE],
-                dica = "(11) 2030-4530", teclado = KeyboardType.Phone,
+                dica = "(11) 2030-4530", teclado = KeyboardType.Number, mascara = MascaraTelefone,
             ) { onMudar(Campo.TELEFONE, it) }
 
             Secao("Funcionamento")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.weight(1f)) {
-                    CampoTexto("Abre *", estado.abre, estado.erros[Campo.ABRE], dica = "08:00") { onMudar(Campo.ABRE, it) }
+                    CampoTexto("Abre *", estado.abre, estado.erros[Campo.ABRE], dica = "08:00", teclado = KeyboardType.Number, mascara = MascaraHora) { onMudar(Campo.ABRE, it) }
                 }
                 Box(Modifier.weight(1f)) {
-                    CampoTexto("Fecha *", estado.fecha, estado.erros[Campo.FECHA], dica = "18:00") { onMudar(Campo.FECHA, it) }
+                    CampoTexto("Fecha *", estado.fecha, estado.erros[Campo.FECHA], dica = "18:00", teclado = KeyboardType.Number, mascara = MascaraHora) { onMudar(Campo.FECHA, it) }
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -264,12 +269,14 @@ private fun CampoTexto(
     linhaUnica: Boolean = true,
     teclado: KeyboardType = KeyboardType.Text,
     habilitado: Boolean = true,
+    mascara: VisualTransformation = VisualTransformation.None,   // ex.: MascaraCnpj, MascaraHora
     onValorChange: (String) -> Unit,
 ) {
     OutlinedTextField(
         value = valor,
         onValueChange = onValorChange,
         enabled = habilitado,
+        visualTransformation = mascara,
         label = { Text(rotulo) },
         placeholder = if (dica != null) { { Text(dica, color = DoeAiCores.Cinza) } } else null,
         isError = erro != null,

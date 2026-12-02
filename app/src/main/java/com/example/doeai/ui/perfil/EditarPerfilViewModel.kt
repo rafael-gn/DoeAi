@@ -11,6 +11,9 @@ import com.example.doeai.data.AppDatabase
 import com.example.doeai.data.PerfilRepository
 import com.example.doeai.data.Usuario
 import kotlinx.coroutines.flow.first
+import com.example.doeai.ui.mascaras.soEmail
+import com.example.doeai.ui.mascaras.soNome
+import com.example.doeai.ui.mascaras.soNumeros
 import kotlinx.coroutines.launch
 
 /**
@@ -57,24 +60,24 @@ class EditarPerfilViewModel(application: Application) : AndroidViewModel(applica
                 nome = usuario.nome
                 email = usuario.email
                 formaContato = usuario.formaContato
-                telefone = usuario.telefone
+                telefone = usuario.telefone.filter { it.isDigit() }   // a máscara da tela formata
             }
         }
     }
 
     // A tela chama estas funções a cada letra digitada. Elas também apagam o erro do campo.
     fun alterarNome(valor: String) {
-        nome = valor
+        nome = soNome(valor)
         erroNome = null
     }
 
     fun alterarEmail(valor: String) {
-        email = valor
+        email = soEmail(valor)
         erroEmail = null
     }
 
     fun alterarTelefone(valor: String) {
-        telefone = valor
+        telefone = soNumeros(valor, 11)
         erroTelefone = null
     }
 

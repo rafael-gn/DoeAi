@@ -4,6 +4,9 @@ import com.example.doeai.nuvem.Colecoes
 import com.example.doeai.nuvem.Conta
 import com.example.doeai.nuvem.paraFirestore
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -47,14 +50,43 @@ class PerfilRepository(banco: AppDatabase) {
         comId.forEach { colecao.document(it.id).set(it.paraFirestore()) }
     }
 
+    /** Quem doou alterou o título ou a categoria da doação (só enquanto está "Aguardando"). */
+    suspend fun editarDoacao(doacao: Doacao) {
+        doacaoDao.salvarTodas(listOf(doacao))
+        nuvem.collection(Colecoes.DOACOES).document(doacao.id).set(doacao.paraFirestore())
+    }
+
+    /** Quem doou desistiu: apaga a doação no celular e na nuvem (e do favorito, se estava marcada). */
+    suspend fun excluirDoacao(doacaoId: String) {
+        doacaoDao.excluir(doacaoId)
+        favoritoDao.remover(doacaoId)
+        nuvem.collection(Colecoes.DOACOES).document(doacaoId).delete()
+    }
+
     /**
      * O instituto confirmou que recebeu a doação: "Aguardando" -> "Confirmado".
      * O doador vê a mudança no Perfil dele (o Sincronizador traz a alteração da nuvem).
      * As regras do Firestore só deixam fazer isso o instituto dono do ponto da doação.
+     * @return null se o servidor aceitou, ou a mensagem de erro para mostrar na tela.
      */
-    suspend fun confirmarDoacao(doacaoId: String) {
-        doacaoDao.atualizarStatus(doacaoId, StatusDoacao.CONFIRMADO)
-        nuvem.collection(Colecoes.DOACOES).document(doacaoId).update("status", StatusDoacao.CONFIRMADO)
+    suspend fun confirmarDoacao(doacaoId: String): String? {
+        doacaoDao.atualizarStatus(doacaoId, StatusDoacao.CONFIRMADO)   // a tela muda na hora
+        return try {
+            // await(): espera o SERVIDOR responder (sem internet, espera a conexão voltar)
+            nuvem.collection(Colecoes.DOACOES).document(doacaoId)
+                .update("status", StatusDoacao.CONFIRMADO).await()
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FirebaseFirestoreException) {
+            // O servidor recusou: desfaz no celular e explica o motivo
+            doacaoDao.atualizarStatus(doacaoId, StatusDoacao.AGUARDANDO)
+            if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED)
+                "O servidor recusou a confirmação. Confira se as regras do Firestore (firestore.rules) estão publicadas " +
+                    "e se este ponto está marcado como \"Validar as doações deste ponto\" na sua conta."
+            else
+                "Não foi possível confirmar agora. Tente de novo."
+        }
     }
 
     // Coração do Início e da aba Favoritos: marca ou desmarca (cada conta tem os seus)

@@ -49,6 +49,9 @@ abstract class DoacaoDao {
     @Query("SELECT * FROM doacoes ORDER BY criadoEm DESC")
     abstract fun todas(): Flow<List<Doacao>>
 
+    @Query("DELETE FROM doacoes WHERE id = :id")
+    abstract suspend fun excluir(id: String)
+
     // O instituto confirmou o recebimento: "Aguardando" -> "Confirmado"
     @Query("UPDATE doacoes SET status = :status WHERE id = :id")
     abstract suspend fun atualizarStatus(id: String, status: String)

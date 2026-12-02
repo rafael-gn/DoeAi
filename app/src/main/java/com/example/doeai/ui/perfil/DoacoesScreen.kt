@@ -10,6 +10,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -24,6 +28,8 @@ fun DoacoesScreen(
     viewModel: DoacoesViewModel = viewModel()
 ) {
     val doacoes = viewModel.doacoes.collectAsState(initial = null).value
+    var editando by remember { mutableStateOf<Doacao?>(null) }
+    var excluindo by remember { mutableStateOf<Doacao?>(null) }
 
     Column(
         modifier = Modifier
@@ -39,21 +45,33 @@ fun DoacoesScreen(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
                 color = CorTextoCinza
             )
-            else -> ListaDeDoacoes(doacoes)
+            else -> ListaDeDoacoes(doacoes, onEditar = { editando = it }, onExcluir = { excluindo = it })
         }
     }
+
+    DialogosDaDoacao(
+        editando = editando,
+        excluindo = excluindo,
+        onSalvar = viewModel::editarDoacao,
+        onConfirmarExclusao = viewModel::excluirDoacao,
+        onFechar = { editando = null; excluindo = null }
+    )
 }
 
 /** LazyColumn: só desenha os itens que aparecem na tela (bom para listas grandes). */
 @Composable
-fun ListaDeDoacoes(doacoes: List<Doacao>) {
+fun ListaDeDoacoes(
+    doacoes: List<Doacao>,
+    onEditar: ((Doacao) -> Unit)? = null,
+    onExcluir: ((Doacao) -> Unit)? = null
+) {
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(doacoes) { doacao ->
+        items(doacoes, key = { it.id }) { doacao ->
             CartaoBranco {
-                DoacaoItem(doacao)
+                DoacaoItem(doacao, onEditar = onEditar, onExcluir = onExcluir)
             }
         }
     }

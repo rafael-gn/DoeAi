@@ -5,6 +5,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
 import com.example.doeai.ui.animacao.efeitoBotao
+import com.example.doeai.ui.mascaras.MascaraCep
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -250,6 +251,7 @@ fun HomeScreen(
                 label = { Text("Digite seu CEP") },
                 placeholder = { Text("00000-000") },
                 singleLine = true,
+                visualTransformation = MascaraCep,   // 04016001 aparece como 04016-001
                 isError = erroCep != null,
                 supportingText = erroCep?.let { mensagem -> { Text(mensagem) } },
                 shape = RoundedCornerShape(16.dp),

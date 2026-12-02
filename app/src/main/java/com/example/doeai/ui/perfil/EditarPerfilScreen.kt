@@ -1,6 +1,7 @@
 package com.example.doeai.ui.perfil
 
 import com.example.doeai.ui.animacao.efeitoBotao
+import com.example.doeai.ui.mascaras.MascaraTelefone
 
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -130,7 +131,8 @@ fun EditarPerfilScreen(
                 isError = viewModel.erroTelefone != null,
                 supportingText = { viewModel.erroTelefone?.let { Text(it) } },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                visualTransformation = MascaraTelefone,   // (11) 98765-4321
                 colors = coresDoCampo,
                 modifier = Modifier.fillMaxWidth()
             )

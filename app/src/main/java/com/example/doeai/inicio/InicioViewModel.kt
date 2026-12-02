@@ -15,6 +15,7 @@ import com.example.doeai.mapa.domain.Coordenada
 import com.example.doeai.mapa.domain.Localizacao
 import com.example.doeai.mapa.domain.ResultadoBusca
 import com.example.doeai.mapa.ui.formatarKm
+import com.example.doeai.ui.mascaras.soNumeros
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -73,8 +74,8 @@ class InicioViewModel(application: Application) : AndroidViewModel(application) 
         private set
 
     fun alterarCep(texto: String) {
-        // Aceita só números e o hífen, no máximo "00000-000"
-        cep = texto.filter { it.isDigit() || it == '-' }.take(9)
+        // Guarda só os 8 números; a máscara da tela mostra "00000-000"
+        cep = soNumeros(texto, 8)
         erroCep = null
     }
 

@@ -1,5 +1,14 @@
 package com.example.doeai.ui.perfil
 
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.example.doeai.ui.animacao.efeitoBotao
 
 import androidx.compose.foundation.BorderStroke
@@ -70,9 +79,17 @@ fun Avatar(nome: String, modifier: Modifier = Modifier, tamanho: Dp = 56.dp) {
     }
 }
 
-/** Uma linha de doação: ícone da categoria, título, instituição + data e o status. */
+/**
+ * Uma linha de doação: ícone da categoria, título, instituição + data e o status.
+ * Com onEditar/onExcluir, aparece o menu "⋮" — só enquanto a doação está "Aguardando".
+ * Depois que o instituto confirma, a doação vira um registro e não muda mais.
+ */
 @Composable
-fun DoacaoItem(doacao: Doacao) {
+fun DoacaoItem(
+    doacao: Doacao,
+    onEditar: ((Doacao) -> Unit)? = null,
+    onExcluir: ((Doacao) -> Unit)? = null
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -106,6 +123,28 @@ fun DoacaoItem(doacao: Doacao) {
             fontWeight = FontWeight.SemiBold,
             color = if (confirmado) CorVerde else Color(0xFFA95238)
         )
+
+        // Menu "⋮" com Editar e Excluir
+        if (!confirmado && onEditar != null && onExcluir != null) {
+            var menuAberto by remember { mutableStateOf(false) }
+            Box {
+                IconButton(modifier = Modifier.efeitoBotao(), onClick = { menuAberto = true }) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = "Opções da doação", tint = CorTextoCinza)
+                }
+                DropdownMenu(expanded = menuAberto, onDismissRequest = { menuAberto = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Editar") },
+                        leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                        onClick = { menuAberto = false; onEditar(doacao) }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Excluir", color = MaterialTheme.colorScheme.error) },
+                        leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                        onClick = { menuAberto = false; onExcluir(doacao) }
+                    )
+                }
+            }
+        }
     }
 }
 

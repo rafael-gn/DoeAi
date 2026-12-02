@@ -35,6 +35,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +69,10 @@ fun PerfilScreen(
     val usuario = viewModel.usuario.collectAsState(initial = null).value
     val doacoes = viewModel.doacoes.collectAsState(initial = null).value
 
+    // Doação aberta no diálogo de editar / de excluir (null = nenhum diálogo)
+    var editando by remember { mutableStateOf<Doacao?>(null) }
+    var excluindo by remember { mutableStateOf<Doacao?>(null) }
+
     if (usuario == null || doacoes == null) {
         Carregando()
     } else {
@@ -73,9 +81,19 @@ fun PerfilScreen(
             doacoes = doacoes,
             onEditarClick = onEditarClick,
             onVerTodasClick = onVerTodasClick,
-            onSairClick = onSairClick
+            onSairClick = onSairClick,
+            onEditarDoacao = { editando = it },
+            onExcluirDoacao = { excluindo = it }
         )
     }
+
+    DialogosDaDoacao(
+        editando = editando,
+        excluindo = excluindo,
+        onSalvar = viewModel::editarDoacao,
+        onConfirmarExclusao = viewModel::excluirDoacao,
+        onFechar = { editando = null; excluindo = null }
+    )
 }
 
 /** O desenho da tela. Recebe os dados prontos, por isso dá para usar no @Preview. */
@@ -85,7 +103,9 @@ fun PerfilConteudo(
     doacoes: List<Doacao>,
     onEditarClick: () -> Unit,
     onVerTodasClick: () -> Unit,
-    onSairClick: () -> Unit = {}
+    onSairClick: () -> Unit = {},
+    onEditarDoacao: ((Doacao) -> Unit)? = null,
+    onExcluirDoacao: ((Doacao) -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
@@ -182,7 +202,7 @@ fun PerfilConteudo(
             } else {
                 doacoes.take(3).forEachIndexed { posicao, doacao ->
                     if (posicao > 0) HorizontalDivider(color = CorBorda)
-                    DoacaoItem(doacao)
+                    DoacaoItem(doacao, onEditar = onEditarDoacao, onExcluir = onExcluirDoacao)
                 }
             }
         }

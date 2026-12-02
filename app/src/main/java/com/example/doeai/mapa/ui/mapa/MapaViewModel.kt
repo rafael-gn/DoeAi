@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.doeai.mapa.data.repository.MapaRepository
 import com.example.doeai.mapa.domain.CalculadoraDeRota
 import com.example.doeai.mapa.domain.Coordenada
+import com.example.doeai.ui.mascaras.limitar
 import com.example.doeai.mapa.domain.Localizacao
 import com.example.doeai.mapa.domain.PontoColeta
 import com.example.doeai.mapa.domain.ResultadoBusca
@@ -91,7 +92,8 @@ class MapaViewModel(private val repositorio: MapaRepository) : ViewModel() {
     }
 
     fun aoMudarTexto(texto: String) {
-        _uiState.update { it.copy(textoBusca = texto) }
+        // Busca livre (CEP, bairro, cidade ou rua): só limita o tamanho
+        _uiState.update { it.copy(textoBusca = limitar(texto, 80)) }
     }
 
     fun buscar() {

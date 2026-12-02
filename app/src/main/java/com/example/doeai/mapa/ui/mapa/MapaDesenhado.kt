@@ -18,11 +18,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.doeai.ui.animacao.efeitoBotao
 import androidx.compose.runtime.Composable
@@ -52,23 +50,23 @@ import kotlin.math.min
  * @param raioVisivelMetros distância que cabe do usuário até a borda menor do mapa
  * @param centroVertical altura do usuário na tela (0 = topo, 1 = base); na tela de mapa
  *        fica acima do meio porque o card cobre a parte de baixo
- * @param deslocamento quanto o usuário arrastou o mapa, em pixels
  */
 data class Enquadramento(
     val raioVisivelMetros: Double = 1_600.0,
     val centroVertical: Float = 0.42f,
-    val deslocamento: Offset = Offset.Zero,
 )
 
-// Limites do zoom: 0,5x (mais longe) até 12x (bem perto)
-private const val ZOOM_MINIMO = 0.5f
+// Limites do zoom: 1x (enquadra todos os pontos até 20 km) até 12x (bem perto).
+// Não afasta abaixo de 1x: assim o desenho do mapa sempre cobre a tela inteira.
+private const val ZOOM_MINIMO = 1f
 private const val ZOOM_MAXIMO = 12f
 
 /**
  * Mapa ilustrado, desenhado com Canvas — sem Google Maps e sem chave de API.
  * As ruas são decorativas; a posição dos pinos é real, em escala,
  * calculada a partir da distância de cada ponto até o usuário.
- * Com permitirZoom = true, dá para aproximar com dois dedos (ou botões + e −) e arrastar.
+ * Com permitirZoom = true, dá para aproximar com dois dedos (ou botões + e −).
+ * O mapa fica TRAVADO: não dá para arrastar; o zoom é sempre em volta do usuário (bolinha azul).
  */
 @Composable
 fun MapaDesenhado(
@@ -82,32 +80,22 @@ fun MapaDesenhado(
 ) {
     val medidorDeTexto = rememberTextMeasurer()
 
-    // ZOOM e ARRASTO: começam do zero sempre que o enquadramento muda (ex.: o usuário trocou o CEP)
+    // ZOOM: volta para 1x sempre que o enquadramento muda (ex.: o usuário trocou o CEP)
     var zoom by remember(enquadramento) { mutableFloatStateOf(1f) }
-    var arrasto by remember(enquadramento) { mutableStateOf(Offset.Zero) }
 
     // "vista" = enquadramento com o zoom aplicado: com zoom 2x cabe metade da distância na tela
-    val vista = enquadramento.copy(
-        raioVisivelMetros = enquadramento.raioVisivelMetros / zoom,
-        deslocamento = arrasto,
-    )
+    val vista = enquadramento.copy(raioVisivelMetros = enquadramento.raioVisivelMetros / zoom)
 
     Box(modifier = modifier.clipToBounds()) {
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                // Gestos de zoom: pinça com dois dedos aproxima/afasta; arrastar move o mapa
+                // Gesto de zoom: pinça com dois dedos aproxima/afasta.
+                // O movimento de arrastar é IGNORADO: o mapa não sai do lugar.
                 .then(
                     if (permitirZoom) Modifier.pointerInput(enquadramento) {
-                        detectTransformGestures { centroDosDedos, movimento, gestoDeZoom, _ ->
-                            val novoZoom = (zoom * gestoDeZoom).coerceIn(ZOOM_MINIMO, ZOOM_MAXIMO)
-                            val fator = novoZoom / zoom
-                            // Mantém parado o lugar que está entre os dedos (zoom "em volta" dos dedos)
-                            val base = Offset(size.width / 2f, size.height * enquadramento.centroVertical)
-                            val usuario = base + arrasto
-                            val novoUsuario = centroDosDedos + (usuario - centroDosDedos) * fator + movimento
-                            arrasto = novoUsuario - base
-                            zoom = novoZoom
+                        detectTransformGestures { _, _, gestoDeZoom, _ ->
+                            zoom = (zoom * gestoDeZoom).coerceIn(ZOOM_MINIMO, ZOOM_MAXIMO)
                         }
                     } else Modifier
                 )
@@ -127,14 +115,8 @@ fun MapaDesenhado(
                     }
                 },
         ) {
-            // O fundo (ruas e parque) também aumenta com o zoom e anda com o arrasto
-            val pivo = Offset(size.width / 2f, size.height * enquadramento.centroVertical)
-            withTransform({
-                translate(arrasto.x, arrasto.y)
-                scale(zoom, zoom, pivo)
-            }) {
-                desenharFundo()
-            }
+            // O fundo (ruas, quarteirões, parques e lago) aumenta junto com o zoom
+            desenharFundo(zoom = zoom, pivo = posicaoDoUsuario(size, enquadramento))
 
             val usuario = posicaoDoUsuario(size, vista)
             val selecionado = pontos.firstOrNull { it.ponto.id == selecionadoId } ?: pontos.firstOrNull()
@@ -171,9 +153,8 @@ fun MapaDesenhado(
                 BotaoDoMapa(Icons.Filled.Remove, "Afastar") {
                     zoom = (zoom / 1.5f).coerceIn(ZOOM_MINIMO, ZOOM_MAXIMO)
                 }
-                BotaoDoMapa(Icons.Filled.MyLocation, "Centralizar em você") {
+                BotaoDoMapa(Icons.Filled.MyLocation, "Voltar ao zoom normal") {
                     zoom = 1f
-                    arrasto = Offset.Zero
                 }
             }
         }
@@ -199,7 +180,7 @@ private fun BotaoDoMapa(icone: ImageVector, descricao: String, onClick: () -> Un
 // ---------- Projeção: metros -> pixels ----------
 
 private fun posicaoDoUsuario(tamanho: Size, enquadramento: Enquadramento) =
-    Offset(tamanho.width / 2f, tamanho.height * enquadramento.centroVertical) + enquadramento.deslocamento
+    Offset(tamanho.width / 2f, tamanho.height * enquadramento.centroVertical)
 
 private fun projetar(ponto: PontoNoMapa, tamanho: Size, enquadramento: Enquadramento): Offset {
     val pixelsPorMetro = (min(tamanho.width, tamanho.height) / 2f) / enquadramento.raioVisivelMetros
@@ -223,20 +204,62 @@ private fun centroDoPino(
 
 // ---------- Desenho ----------
 
-private fun DrawScope.desenharFundo() {
-    drawRect(DoeAiCores.FundoMapa)
-    drawCircle(DoeAiCores.Parque, radius = size.width * 0.16f, center = Offset(size.width * 0.84f, size.height * 0.18f))
+/**
+ * Fundo ilustrativo (não é o mapa real). O desenho é feito em coordenadas de 0 a 1
+ * (fração da largura/altura) e cada ponto passa pelo zoom em volta do usuário (pivô).
+ * Quanto mais zoom, mais detalhes aparecem: ruas menores e quarteirões.
+ */
+private fun DrawScope.desenharFundo(zoom: Float, pivo: Offset) {
+    // 0..1 -> pixels, com o zoom aplicado em volta do pivô
+    fun p(x: Float, y: Float): Offset {
+        val semZoom = Offset(x * size.width, y * size.height)
+        return pivo + (semZoom - pivo) * zoom
+    }
 
-    val largura = 22.dp.toPx()
-    val ruas = listOf(
-        Offset(size.width * 0.45f, 0f) to Offset(size.width * 0.78f, size.height),
-        Offset(0f, size.height * 0.80f) to Offset(size.width, size.height * 0.30f),
-        Offset(0f, size.height * 0.22f) to Offset(size.width * 0.90f, size.height * 0.62f),
-        Offset(size.width * 0.05f, size.height) to Offset(size.width * 0.30f, size.height * 0.45f),
+    drawRect(DoeAiCores.FundoMapa)
+
+    // 1. Quarteirões: blocos um pouco mais escuros que o fundo, entre as ruas pequenas
+    val corQuarteirao = DoeAiCores.RuaBorda.copy(alpha = 0.18f)
+    val passo = 1f / 8f
+    for (linha in 0 until 8) {
+        for (coluna in 0 until 8) {
+            if ((linha * 3 + coluna) % 4 == 0) continue   // alguns vazios, para não ficar um tabuleiro
+            val canto = p(coluna * passo + passo * 0.12f, linha * passo + passo * 0.12f)
+            val lado = passo * 0.76f * zoom
+            drawRect(corQuarteirao, topLeft = canto, size = Size(lado * size.width, lado * size.height))
+        }
+    }
+
+    // 2. Parques e um lago (áreas: crescem com o zoom)
+    val parques = listOf(Triple(0.84f, 0.18f, 0.16f), Triple(0.12f, 0.62f, 0.09f), Triple(0.58f, 0.86f, 0.07f))
+    parques.forEach { (x, y, raio) -> drawCircle(DoeAiCores.Parque, raio * size.width * zoom, p(x, y)) }
+    drawOval(
+        color = Color(0xFFCFE4EE),                      // lago
+        topLeft = p(0.30f, 0.05f),
+        size = Size(0.18f * size.width * zoom, 0.07f * size.height * zoom),
+    )
+
+    // 3. Ruas pequenas (grade): mais finas, aparecem melhor quando o zoom aumenta
+    val larguraRuaPequena = 3.dp.toPx() * zoom.coerceAtMost(3f)
+    val corRuaPequena = DoeAiCores.Rua.copy(alpha = (0.35f + zoom * 0.1f).coerceAtMost(1f))
+    for (k in 0..8) {
+        val t = k * passo
+        drawLine(corRuaPequena, p(t, 0f), p(t, 1f), strokeWidth = larguraRuaPequena)
+        drawLine(corRuaPequena, p(0f, t), p(1f, t), strokeWidth = larguraRuaPequena)
+    }
+
+    // 4. Avenidas (diagonais grandes). As pontas passam da borda para cobrir a tela toda.
+    val larguraAvenida = 22.dp.toPx() * zoom.coerceAtMost(2.5f)
+    val avenidas = listOf(
+        p(0.37f, -0.20f) to p(0.86f, 1.20f),
+        p(-0.20f, 0.90f) to p(1.20f, 0.20f),
+        p(-0.20f, 0.13f) to p(1.20f, 0.72f),
+        p(-0.05f, 1.20f) to p(0.40f, 0.20f),
+        p(0.62f, -0.20f) to p(0.62f, 1.20f),
     )
     // Duas passadas: borda mais escura por baixo, asfalto claro por cima (como no Figma).
-    ruas.forEach { (inicio, fim) -> drawLine(DoeAiCores.RuaBorda, inicio, fim, strokeWidth = largura) }
-    ruas.forEach { (inicio, fim) -> drawLine(DoeAiCores.Rua, inicio, fim, strokeWidth = largura * 0.72f) }
+    avenidas.forEach { (inicio, fim) -> drawLine(DoeAiCores.RuaBorda, inicio, fim, strokeWidth = larguraAvenida) }
+    avenidas.forEach { (inicio, fim) -> drawLine(DoeAiCores.Rua, inicio, fim, strokeWidth = larguraAvenida * 0.72f) }
 }
 
 private fun DrawScope.desenharRota(de: Offset, ate: Offset) {

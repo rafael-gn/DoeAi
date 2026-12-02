@@ -14,6 +14,7 @@ import com.example.doeai.mapa.domain.PontoColeta
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import com.example.doeai.ui.mascaras.limitar
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -101,7 +102,8 @@ class NovaDoacaoViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun alterarDescricao(id: Int, descricao: String) {
-        atualizarItem(id) { item -> item.copy(descricao = descricao) }
+        // Até 60 letras: é o título que aparece nos cards
+        atualizarItem(id) { item -> item.copy(descricao = limitar(descricao, 60)) }
     }
 
     fun alterarFoto(id: Int, fotoUri: String) {

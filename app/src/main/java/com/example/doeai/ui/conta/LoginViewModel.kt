@@ -9,6 +9,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.doeai.mapa.domain.Cnpj
 import com.example.doeai.nuvem.Conta
+import com.example.doeai.ui.mascaras.soCnpj
+import com.example.doeai.ui.mascaras.soEmail
+import com.example.doeai.ui.mascaras.soNome
 import com.example.doeai.nuvem.Sincronizador
 import kotlinx.coroutines.launch
 
@@ -41,10 +44,11 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     var carregando by mutableStateOf(false)
         private set
 
-    fun alterarNome(valor: String) { nome = valor; erro = null }
-    fun alterarEmail(valor: String) { email = valor; erro = null }
-    fun alterarSenha(valor: String) { senha = valor; erro = null }
-    fun alterarCnpj(valor: String) { cnpj = valor.uppercase().take(18); erro = null }
+    // Os filtros (ui/mascaras) decidem o que cada campo aceita
+    fun alterarNome(valor: String) { nome = soNome(valor); erro = null }
+    fun alterarEmail(valor: String) { email = soEmail(valor); erro = null }
+    fun alterarSenha(valor: String) { senha = valor.take(40); erro = null }
+    fun alterarCnpj(valor: String) { cnpj = soCnpj(valor); erro = null }   // guarda sem pontos; a máscara mostra
 
     fun trocarModo() {
         criandoConta = !criandoConta

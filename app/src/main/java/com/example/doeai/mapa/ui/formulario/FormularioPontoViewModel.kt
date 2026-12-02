@@ -12,6 +12,11 @@ import com.example.doeai.data.PerfilRepository
 import com.example.doeai.data.Usuario
 import com.example.doeai.mapa.data.repository.MapaRepository
 import com.example.doeai.nuvem.Conta
+import com.example.doeai.ui.mascaras.formatarTelefone
+import com.example.doeai.ui.mascaras.limitar
+import com.example.doeai.ui.mascaras.soCnpj
+import com.example.doeai.ui.mascaras.soNome
+import com.example.doeai.ui.mascaras.soNumeros
 import kotlinx.coroutines.flow.Flow
 import com.example.doeai.mapa.domain.Cnpj
 import com.example.doeai.mapa.domain.HorarioFuncionamento
@@ -39,8 +44,8 @@ data class FormularioUiState(
     val bairro: String = "",
     val descricao: String = "",
     val telefone: String = "",
-    val abre: String = "08:00",
-    val fecha: String = "18:00",
+    val abre: String = "0800",              // só os números: a máscara da tela mostra "08:00"
+    val fecha: String = "1800",
     val dias: Set<DayOfWeek> = HorarioFuncionamento.COMERCIAL.dias,
     val itens: String = "",
     // ---- Instituto (conta com CNPJ) ----
@@ -83,7 +88,7 @@ class FormularioPontoViewModel(
         _uiState.update {
             it.copy(
                 validarDoacoes = marcado,
-                cnpj = if (marcado) it.meuCnpj else it.cnpj,
+                cnpj = if (marcado) Cnpj.limpar(it.meuCnpj) else it.cnpj,
                 erros = it.erros - Campo.CNPJ,
             )
         }
@@ -104,16 +109,16 @@ class FormularioPontoViewModel(
                 it.copy(
                     carregando = false,
                     nome = ponto.nome,
-                    cnpj = ponto.cnpj,
+                    cnpj = Cnpj.limpar(ponto.cnpj),
                     validarDoacoes = ponto.institutoUid.isNotBlank() && ponto.institutoUid == meuUid,
                     vinculadoAOutro = ponto.institutoUid.isNotBlank() && ponto.institutoUid != meuUid,
                     categoria = ponto.categoria,
                     rua = rua,
                     bairro = bairro,
                     descricao = ponto.descricao,
-                    telefone = ponto.telefone,
-                    abre = minutosParaTexto(ponto.horario.abreMinutos),
-                    fecha = minutosParaTexto(ponto.horario.fechaMinutos),
+                    telefone = ponto.telefone.filter { it.isDigit() },
+                    abre = minutosParaTexto(ponto.horario.abreMinutos).filter { it.isDigit() },
+                    fecha = minutosParaTexto(ponto.horario.fechaMinutos).filter { it.isDigit() },
                     dias = ponto.horario.dias,
                     itens = ponto.itensAceitos.joinToString(", "),
                 )
@@ -125,15 +130,16 @@ class FormularioPontoViewModel(
     fun aoMudar(campo: Campo, valor: String) {
         _uiState.update {
             val novo = when (campo) {
-                Campo.NOME -> it.copy(nome = valor)
-                Campo.CNPJ -> it.copy(cnpj = valor.uppercase().take(18))
-                Campo.CATEGORIA -> it.copy(categoria = valor)
-                Campo.RUA -> it.copy(rua = valor)
-                Campo.BAIRRO -> it.copy(bairro = valor)
-                Campo.TELEFONE -> it.copy(telefone = valor)
-                Campo.ABRE -> it.copy(abre = valor)
-                Campo.FECHA -> it.copy(fecha = valor)
-                Campo.ITENS -> it.copy(itens = valor)
+                // Cada campo tem seu filtro (ui/mascaras): o que não serve nem entra no campo
+                Campo.NOME -> it.copy(nome = limitar(valor, 60))
+                Campo.CNPJ -> it.copy(cnpj = soCnpj(valor))
+                Campo.CATEGORIA -> it.copy(categoria = limitar(valor, 40))
+                Campo.RUA -> it.copy(rua = limitar(valor, 80))
+                Campo.BAIRRO -> it.copy(bairro = soNome(valor, 50))
+                Campo.TELEFONE -> it.copy(telefone = soNumeros(valor, 11))
+                Campo.ABRE -> it.copy(abre = soNumeros(valor, 4))
+                Campo.FECHA -> it.copy(fecha = soNumeros(valor, 4))
+                Campo.ITENS -> it.copy(itens = limitar(valor, 150))
                 Campo.DIAS -> it
             }
             novo.copy(erros = novo.erros - campo)
@@ -141,7 +147,7 @@ class FormularioPontoViewModel(
     }
 
     fun aoMudarDescricao(valor: String) {
-        _uiState.update { it.copy(descricao = valor) }
+        _uiState.update { it.copy(descricao = limitar(valor, 300)) }
     }
 
     fun alternarDia(dia: DayOfWeek) {
@@ -196,7 +202,7 @@ class FormularioPontoViewModel(
                     categoria = estado.categoria,
                     coordenada = coordenada,
                     descricao = estado.descricao,
-                    telefone = estado.telefone,
+                    telefone = formatarTelefone(estado.telefone),   // grava "(11) 2030-4530"
                     horario = HorarioFuncionamento(
                         dias = estado.dias,
                         abreMinutos = textoParaMinutos(estado.abre)!!,   // já validado
@@ -276,12 +282,14 @@ class FormularioPontoViewModel(
             return erros
         }
 
-        private val FORMATO_HORA = Regex("""^([01]\d|2[0-3]):([0-5]\d)$""")
-
-        /** "08:30" -> 510; formato inválido -> null */
+        /** "0830" ou "08:30" -> 510; incompleto ou hora inválida (ex.: "2575") -> null */
         fun textoParaMinutos(texto: String): Int? {
-            val partes = FORMATO_HORA.matchEntire(texto.trim()) ?: return null
-            return partes.groupValues[1].toInt() * 60 + partes.groupValues[2].toInt()
+            val numeros = texto.filter { it.isDigit() }
+            if (numeros.length != 4) return null
+            val horas = numeros.take(2).toInt()
+            val minutos = numeros.takeLast(2).toInt()
+            if (horas > 23 || minutos > 59) return null
+            return horas * 60 + minutos
         }
 
         fun minutosParaTexto(minutos: Int): String {

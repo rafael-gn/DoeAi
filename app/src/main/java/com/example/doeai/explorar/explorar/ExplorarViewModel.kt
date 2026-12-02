@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.example.doeai.mapa.ui.formatarKm
+import com.example.doeai.ui.mascaras.limitar
 
 // Filtros que aparecem nos chips da tela Explorar.
 val filtros = listOf("Todos", "Alimentos", "Roupas", "Móveis")
@@ -84,7 +85,7 @@ class ExplorarViewModel(aplicacao: Application) : AndroidViewModel(aplicacao) {
     }
 
     fun mudarBusca(texto: String) {
-        _busca.value = texto
+        _busca.value = limitar(texto, 50)
     }
 
     fun mudarFiltro(novoFiltro: String) {
