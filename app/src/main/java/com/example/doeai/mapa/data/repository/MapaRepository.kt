@@ -131,6 +131,14 @@ class MapaRepository(
 
     suspend fun ultimaLocalizacao(): Localizacao? = localizacaoDao.ultima()?.paraDominio()
 
+    /**
+     * LOCALIZAÇÃO DO USUÁRIO, usada pelo app inteiro para calcular distâncias.
+     * É a última busca salva no Room (CEP digitado no Início ou busca do Mapa).
+     * Enquanto o usuário não informar nada, usamos a localização padrão.
+     */
+    fun observarLocalizacaoDoUsuario(): Flow<Localizacao> =
+        localizacaoDao.observarUltima().map { it?.paraDominio() ?: Localizacao.PADRAO }
+
     /** Busca da tela de mapa: o resultado vira a localização do usuário e vai para o cache. */
     suspend fun buscarLocalizacao(texto: String): ResultadoBusca {
         val consulta = texto.trim().lowercase()
@@ -141,8 +149,10 @@ class MapaRepository(
                 resultado
             }
             // Sem internet: tenta o cache local antes de desistir.
+            // Salva de novo com a hora atual, para essa voltar a ser a localização do usuário.
             resultado is ResultadoBusca.Falha && resultado.semConexao ->
                 localizacaoDao.buscarPorConsulta(consulta)
+                    ?.also { localizacaoDao.salvar(it.copy(salvoEm = System.currentTimeMillis())) }
                     ?.let { ResultadoBusca.Sucesso(it.paraDominio(), vindoDoCache = true) }
                     ?: resultado
             else -> resultado

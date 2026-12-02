@@ -10,7 +10,7 @@ import androidx.room.RoomDatabase
 @Database(
     // v2: só organizações (as doações ficam no banco principal do app)
     entities = [Organizacao::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class BancoDeDados : RoomDatabase() {

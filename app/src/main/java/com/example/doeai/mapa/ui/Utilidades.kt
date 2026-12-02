@@ -7,9 +7,13 @@ import android.net.Uri
 import com.example.doeai.mapa.domain.Coordenada
 import java.util.Locale
 
-/** 1.13 -> "1,1 km" (vírgula decimal, padrão brasileiro). */
+/**
+ * Distância para mostrar na tela, usada em TODAS as telas do app (Início, Favoritos, Explorar e Mapa).
+ * 0.42 -> "400 m";  1.13 -> "1,1 km" (vírgula decimal, padrão brasileiro).
+ */
 fun formatarKm(km: Double): String =
-    String.format(Locale.forLanguageTag("pt-BR"), "%.1f km", km)
+    if (km < 1) "${(km * 1000).toInt() / 50 * 50} m"
+    else String.format(Locale.forLanguageTag("pt-BR"), "%.1f km", km)
 
 // ---------- Intents: abrir outros apps do celular ----------
 // Todas retornam false se nenhum app instalado souber tratar o pedido,

@@ -55,6 +55,10 @@ interface LocalizacaoDao {
     @Query("SELECT * FROM localizacoes_buscadas ORDER BY salvoEm DESC LIMIT 1")
     suspend fun ultima(): LocalizacaoBuscadaEntity?
 
+    /** A mesma consulta, mas "ao vivo": avisa as telas sempre que o usuário trocar de CEP/endereço. */
+    @Query("SELECT * FROM localizacoes_buscadas ORDER BY salvoEm DESC LIMIT 1")
+    fun observarUltima(): Flow<LocalizacaoBuscadaEntity?>
+
     /** REPLACE: buscar o mesmo endereço de novo só atualiza o registro. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun salvar(localizacao: LocalizacaoBuscadaEntity)

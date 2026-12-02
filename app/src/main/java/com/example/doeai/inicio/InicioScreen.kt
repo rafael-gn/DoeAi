@@ -1,5 +1,9 @@
 package com.example.doeai.inicio
 
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import com.example.doeai.ui.animacao.efeitoBotao
 
 import androidx.compose.foundation.background
@@ -65,13 +69,12 @@ fun HomeScreen(
     selectedCategory: String,
     onCategorySelected: (String) -> Unit,
     onOpenDonation: () -> Unit,
-    onNotificationClick: () -> Unit,
-    notificationExpanded: Boolean,
-    onDismissNotification: () -> Unit,
     location: String,
-    locationExpanded: Boolean,
-    onLocationClick: () -> Unit,
-    onLocationSelected: (String) -> Unit,
+    cep: String,
+    onCepChange: (String) -> Unit,
+    onBuscarCep: () -> Unit,
+    buscandoCep: Boolean,
+    erroCep: String?,
     loggedIn: Boolean,
     userName: String,
     favoritos: Set<String>,
@@ -146,48 +149,6 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                Box {
-
-                    IconButton(modifier = Modifier.efeitoBotao(), 
-                        onClick = onNotificationClick
-                    ) {
-                        Icon(
-                            Icons.Default.Notifications,
-                            contentDescription = "Notificações",
-                            tint = TextGreen,
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
-
-                    DropdownMenu(
-                        expanded = notificationExpanded,
-                        onDismissRequest = onDismissNotification,
-                        modifier = Modifier.width(250.dp)
-                    ) {
-
-                        DropdownMenuItem(
-                            text = {
-                                Column {
-                                    Text(
-                                        "Notificações",
-                                        fontWeight = FontWeight.Bold
-                                    )
-
-                                    Spacer(modifier = Modifier.height(8.dp))
-
-                                    Text(
-                                        "Você não possui novas notificações.",
-                                        color = Gray
-                                    )
-                                }
-                            },
-                            onClick = onDismissNotification
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(10.dp))
-
                 Box(
                     modifier = Modifier.efeitoBotao()
                         .size(52.dp)
@@ -217,71 +178,81 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(26.dp))
 
-            // LOCALIZAÇÃO
+            // LOCALIZAÇÃO: endereço atual + campo para digitar o CEP.
+            // Todas as distâncias do app são calculadas a partir daqui.
 
-            Box {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
 
-                Row(
-                    modifier = Modifier.efeitoBotao()
-                        .fillMaxWidth()
-                        .clickable {
-                            onLocationClick()
-                        },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Icon(
+                    Icons.Default.LocationOn,
+                    contentDescription = "Localização",
+                    tint = Green,
+                    modifier = Modifier.size(30.dp)
+                )
 
-                    Icon(
-                        Icons.Default.LocationOn,
-                        contentDescription = "Localização",
-                        tint = Green,
-                        modifier = Modifier.size(30.dp)
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column {
+
+                    Text(
+                        "Sua localização",
+                        color = Gray,
+                        fontSize = 14.sp
                     )
 
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Column(
-                        modifier = Modifier.weight(1f)
-                    ) {
-
-                        Text(
-                            "Sua localização",
-                            color = Gray,
-                            fontSize = 14.sp
-                        )
-
-                        Text(
-                            location.ifBlank {
-                                "Localização não definida"
-                            },
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = TextGreen
-                        )
-                    }
-
-                    Icon(
-                        Icons.Default.ExpandMore,
-                        contentDescription = "Expandir localização",
-                        tint = Green
+                    Text(
+                        location,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextGreen,
+                        maxLines = 2
                     )
-                }
-
-                DropdownMenu(
-                    expanded = locationExpanded,
-                    onDismissRequest = {
-                        onLocationSelected(location)
-                    },
-                    modifier = Modifier.fillMaxWidth(0.85f)
-                ) {
-
-                    LOCAIS.forEach { opcao ->
-                        DropdownMenuItem(
-                            text = { Text(opcao.nome) },
-                            onClick = { onLocationSelected(opcao.nome) }
-                        )
-                    }
                 }
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            OutlinedTextField(
+                value = cep,
+                onValueChange = onCepChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Digite seu CEP") },
+                placeholder = { Text("00000-000") },
+                singleLine = true,
+                isError = erroCep != null,
+                supportingText = erroCep?.let { mensagem -> { Text(mensagem) } },
+                shape = RoundedCornerShape(16.dp),
+                // Teclado só de números; o botão "lupa" do teclado também busca
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Search
+                ),
+                keyboardActions = KeyboardActions(onSearch = { onBuscarCep() }),
+                trailingIcon = {
+                    if (buscandoCep) {
+                        CircularProgressIndicator(
+                            color = Green,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    } else {
+                        IconButton(
+                            modifier = Modifier.efeitoBotao(),
+                            onClick = onBuscarCep
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = "Buscar CEP", tint = Green)
+                        }
+                    }
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Green,
+                    focusedLabelColor = Green,
+                    cursorColor = Green
+                )
+            )
 
             Spacer(modifier = Modifier.height(28.dp))
 
@@ -799,47 +770,26 @@ fun InicioScreen(
 
     val usuario by viewModel.usuario.collectAsState(initial = null)
     val idsFavoritos by viewModel.favoritosIds.collectAsState(initial = emptyList())
-    val disponiveis by viewModel.disponiveis.collectAsState(initial = emptyList())
+    val pertoDeVoce by viewModel.pertoDeVoce.collectAsState(initial = emptyList())
+    val localizacao by viewModel.localizacao.collectAsState(initial = null)
     val favoritosSet = idsFavoritos.toSet()
 
     var selectedCategory by remember { mutableStateOf("Todos") }
 
-    // rememberSaveable: a localização escolhida não se perde ao girar o celular
-    var localEscolhido by rememberSaveable { mutableStateOf(LOCAIS.first().nome) }
-    val local = LOCAIS.firstOrNull { it.nome == localEscolhido } ?: LOCAIS.first()
-
-    var locationExpanded by remember {
-        mutableStateOf(false)
-    }
-
-    var notificationExpanded by remember {
-        mutableStateOf(false)
-    }
-
     HomeScreen(
         padding = PaddingValues(),   // o espaço da barra de baixo já é tratado pelo app
-        donations = doacoesPertoDe(local, disponiveis),
+        donations = pertoDeVoce,
         selectedCategory = selectedCategory,
         onCategorySelected = {
             selectedCategory = it
         },
         onOpenDonation = onQueroDoar,
-        onNotificationClick = {
-            notificationExpanded = !notificationExpanded
-        },
-        notificationExpanded = notificationExpanded,
-        onDismissNotification = {
-            notificationExpanded = false
-        },
-        location = local.nome,
-        locationExpanded = locationExpanded,
-        onLocationClick = {
-            locationExpanded = !locationExpanded
-        },
-        onLocationSelected = {
-            localEscolhido = it
-            locationExpanded = false
-        },
+        location = localizacao?.nome ?: "Carregando…",
+        cep = viewModel.cep,
+        onCepChange = viewModel::alterarCep,
+        onBuscarCep = viewModel::buscarCep,
+        buscandoCep = viewModel.buscandoCep,
+        erroCep = viewModel.erroCep,
         loggedIn = usuario != null,
         userName = usuario?.nome ?: "",
         favoritos = favoritosSet,

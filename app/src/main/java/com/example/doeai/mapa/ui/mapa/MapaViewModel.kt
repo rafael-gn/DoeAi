@@ -73,7 +73,8 @@ data class MapaUiState(
 
 class MapaViewModel(private val repositorio: MapaRepository) : ViewModel() {
 
-    private val localizacao = MutableStateFlow(Localizacao.PADRAO)
+    // A mesma localização do Início: se o usuário digitou o CEP lá, o mapa já abre nele
+    private val localizacao = repositorio.observarLocalizacaoDoUsuario()
 
     private val _uiState = MutableStateFlow(MapaUiState())
     val uiState: StateFlow<MapaUiState> = _uiState.asStateFlow()
@@ -81,7 +82,6 @@ class MapaViewModel(private val repositorio: MapaRepository) : ViewModel() {
     init {
         viewModelScope.launch {
             repositorio.popularPontosIniciais()
-            repositorio.ultimaLocalizacao()?.let { localizacao.value = it }
             // Em segundo plano: corrige a posição dos pontos com a localização real da rua.
             repositorio.confirmarCoordenadas()
         }
@@ -112,7 +112,7 @@ class MapaViewModel(private val repositorio: MapaRepository) : ViewModel() {
             _uiState.update { it.copy(carregando = true) }
             when (val resultado = repositorio.buscarLocalizacao(texto)) {
                 is ResultadoBusca.Sucesso -> {
-                    localizacao.value = resultado.localizacao
+                    // O repositório já salvou no Room: o Flow da localização avisa todas as telas
                     _uiState.update {
                         it.copy(
                             pontoSelecionadoId = null,

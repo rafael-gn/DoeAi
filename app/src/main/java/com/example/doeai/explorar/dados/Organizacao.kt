@@ -10,7 +10,11 @@ data class Organizacao(
     @PrimaryKey val id: Int,
     val nome: String,
     val causa: String,
-    val distancia: String,
+    // Calculada na hora a partir do CEP do usuário (o ViewModel preenche); no banco fica vazia
+    val distancia: String = "",
+    // Posição da organização no mapa, para calcular a distância
+    val latitude: Double = 0.0,
+    val longitude: Double = 0.0,
     val endereco: String,
     val horario: String,
     val telefone: String,

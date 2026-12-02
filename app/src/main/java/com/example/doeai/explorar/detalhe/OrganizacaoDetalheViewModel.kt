@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.example.doeai.explorar.explorar.distanciaKmDe
+import com.example.doeai.mapa.data.repository.MapaRepository
+import com.example.doeai.mapa.ui.formatarKm
 
 /** O que a tela de detalhes mostra: carregando, a organização, ou "não encontrada". */
 sealed interface EstadoDetalhe {
@@ -39,7 +42,15 @@ class OrganizacaoDetalheViewModel(
             // Garante as organizações de exemplo no banco (caso a tela seja aberta antes do Explorar)
             if (dao.contar() == 0) dao.inserirTodas(organizacoesIniciais)
             val organizacao = dao.buscarPorId(id)
-            _estado.value = if (organizacao != null) EstadoDetalhe.Pronto(organizacao) else EstadoDetalhe.NaoEncontrada
+            if (organizacao == null) {
+                _estado.value = EstadoDetalhe.NaoEncontrada
+                return@launch
+            }
+            // Recalcula a distância sempre que o usuário trocar de CEP
+            MapaRepository.criar(getApplication()).observarLocalizacaoDoUsuario().collect { local ->
+                val km = organizacao.distanciaKmDe(local)
+                _estado.value = EstadoDetalhe.Pronto(organizacao.copy(distancia = formatarKm(km)))
+            }
         }
     }
 }
