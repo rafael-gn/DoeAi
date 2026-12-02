@@ -75,7 +75,7 @@ object Sincronizador {
         // Pontos de coleta do Mapa
         ouvintes.add(nuvem.collection(Colecoes.PONTOS).addSnapshotListener { lista, _ ->
             if (lista != null && !vazioDoCache(lista)) {
-                val pontos = lista.documents.map { it.paraPonto(uid) }
+                val pontos = lista.documents.map { it.paraPonto() }
                 escopo.launch {
                     mapa.pontoColetaDao().salvarTodos(pontos)
                     mapa.pontoColetaDao().removerForaDe(pontos.map { it.id })

@@ -173,7 +173,6 @@ class FormularioPontoViewModel(
                     ),
                     itensAceitos = separarItens(estado.itens),
                     verificado = false, // só a equipe do DoeAí verifica organizações
-                    criadoPeloUsuario = true,
                     cnpj = Cnpj.formatar(estado.cnpj),
                 )
                 repositorio.salvarPonto(ponto)

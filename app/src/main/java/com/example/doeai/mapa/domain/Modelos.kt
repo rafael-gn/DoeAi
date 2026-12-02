@@ -15,30 +15,11 @@ import kotlin.math.sqrt
 
 data class Coordenada(val latitude: Double, val longitude: Double)
 
-/**
- * Retângulo que contém a cidade inteira (vem da API: "boundingbox").
- * Um ponto de coleta aparece no mapa se estiver dentro deste retângulo.
- */
-data class Limites(val sul: Double, val norte: Double, val oeste: Double, val leste: Double) {
-    fun contem(c: Coordenada): Boolean =
-        c.latitude in sul..norte && c.longitude in oeste..leste
-}
-
-/**
- * Onde o usuário está (ou o que ele buscou).
- * @param cidade limites da cidade da busca; null = não deu para descobrir (aí usamos um raio em km)
- */
-data class Localizacao(
-    val nome: String,
-    val coordenada: Coordenada,
-    val cidade: Limites? = null,
-) {
+/** Onde o usuário está (CEP digitado no Início ou busca do Mapa). */
+data class Localizacao(val nome: String, val coordenada: Coordenada) {
     companion object {
-        /** Cidade de São Paulo inteira (limites aproximados do município). */
-        val LIMITES_SAO_PAULO = Limites(sul = -24.0080, norte = -23.3566, oeste = -46.8263, leste = -46.3651)
-
-        /** Localização inicial, usada antes de o usuário buscar qualquer endereço. */
-        val PADRAO = Localizacao("Vila Mariana, São Paulo", Coordenada(-23.5893, -46.6346), LIMITES_SAO_PAULO)
+        /** Localização inicial, usada antes de o usuário informar o CEP. */
+        val PADRAO = Localizacao("Vila Mariana, São Paulo", Coordenada(-23.5893, -46.6346))
     }
 }
 
@@ -54,7 +35,6 @@ data class PontoColeta(
     val itensAceitos: List<String> = emptyList(),
     val verificado: Boolean = false,
     val cnpj: String = "",                    // "12.345.678/0001-95" ("" nos pontos iniciais)
-    val criadoPeloUsuario: Boolean = false,   // só estes podem ser editados/excluídos
 )
 
 /** Uma doação que o usuário registrou que vai levar a um ponto. */

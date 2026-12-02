@@ -26,8 +26,7 @@ data class PontoColetaEntity(
     val itensAceitos: String,        // "Roupas;Alimentos;Higiene"
     val verificado: Boolean,
     val cnpj: String = "",
-    val criadoPeloUsuario: Boolean = false,  // true = foi o usuário logado que cadastrou (pode editar/excluir)
-    val criadoPorUid: String = "",             // uid de quem cadastrou ("" = ponto inicial do app)
+    val criadoPorUid: String = "",             // uid de quem cadastrou ("" = ponto inicial do app); só registro
     // false = coordenada aproximada; o app consulta a API para achar a posição real da rua.
     val coordenadaConfirmada: Boolean = false,
 )
@@ -43,11 +42,6 @@ data class LocalizacaoBuscadaEntity(
     val nome: String,
     val latitude: Double,
     val longitude: Double,
-    // Limites da cidade (0 = desconhecido)
-    val cidadeSul: Double = 0.0,
-    val cidadeNorte: Double = 0.0,
-    val cidadeOeste: Double = 0.0,
-    val cidadeLeste: Double = 0.0,
     val salvoEm: Long = System.currentTimeMillis(),
 )
 

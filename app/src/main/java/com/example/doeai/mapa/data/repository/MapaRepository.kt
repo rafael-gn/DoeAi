@@ -21,7 +21,6 @@ import com.example.doeai.mapa.domain.Cnpj
 import com.example.doeai.mapa.domain.Coordenada
 import com.example.doeai.mapa.domain.Doacao
 import com.example.doeai.mapa.domain.HorarioFuncionamento
-import com.example.doeai.mapa.domain.Limites
 import com.example.doeai.mapa.domain.Localizacao
 import com.example.doeai.mapa.domain.PontoColeta
 import com.example.doeai.mapa.domain.ResultadoBusca
@@ -142,7 +141,7 @@ class MapaRepository(
     /** Busca da tela de mapa: o resultado vira a localização do usuário e vai para o cache. */
     suspend fun buscarLocalizacao(texto: String): ResultadoBusca {
         val consulta = texto.trim().lowercase()
-        val resultado = geocodificarBusca(texto).comLimitesDaCidade()
+        val resultado = geocodificarBusca(texto)
         return when {
             resultado is ResultadoBusca.Sucesso -> {
                 localizacaoDao.salvar(resultado.localizacao.paraEntidade(consulta))
@@ -229,43 +228,15 @@ class MapaRepository(
         for (tentativa in tentativas) {
             val lugar = tentativa().firstOrNull() ?: continue
             val achado = lugar.paraDominio()
-            ultimaCidade = endereco.localidade to endereco.uf
             return@tratarErros ResultadoBusca.Sucesso(achado.copy(nome = nome.ifBlank { achado.nome }))
         }
         ResultadoBusca.NaoEncontrado
     }
 
-    /**
-     * Descobre os limites da CIDADE da busca (ex.: buscou "Moema" -> limites de São Paulo inteira).
-     * Assim o mapa mostra os pontos de coleta da cidade toda, não só os mais perto.
-     * Se não conseguir (sem internet), devolve a busca como estava: o mapa usa um raio em km.
-     */
-    private suspend fun ResultadoBusca.comLimitesDaCidade(): ResultadoBusca {
-        if (this !is ResultadoBusca.Sucesso) return this
-        val cidade = ultimaCidade ?: return this
-        val limites = try {
-            api.buscarCidade(cidade.first, cidade.second).firstOrNull()?.limites()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
-        return if (limites == null) this else copy(localizacao = localizacao.copy(cidade = limites))
-    }
-
-    // Cidade e estado do último lugar encontrado pela API (ex.: "São Paulo" to "São Paulo")
-    private var ultimaCidade: Pair<String, String>? = null
-
-    private fun LugarDto.paraDominioGuardandoCidade(): Localizacao {
-        val cidade = address?.city ?: address?.town ?: address?.village ?: address?.municipality
-        ultimaCidade = cidade?.let { it to address?.state.orEmpty() }
-        return paraDominio()
-    }
-
     /** Uma busca de texto livre na API. */
     private suspend fun geocodificar(texto: String): ResultadoBusca = tratarErros {
         val lugar = api.buscarEndereco(texto).firstOrNull()
-        if (lugar == null) ResultadoBusca.NaoEncontrado else ResultadoBusca.Sucesso(lugar.paraDominioGuardandoCidade())
+        if (lugar == null) ResultadoBusca.NaoEncontrado else ResultadoBusca.Sucesso(lugar.paraDominio())
     }
 
     /** Todo tratamento de erro de rede fica aqui, num lugar só. */
@@ -406,7 +377,6 @@ private fun PontoColetaEntity.paraDominio() = PontoColeta(
     itensAceitos = itensAceitos.split(";").map { it.trim() }.filter { it.isNotEmpty() },
     verificado = verificado,
     cnpj = cnpj,
-    criadoPeloUsuario = criadoPeloUsuario,
 )
 
 private fun PontoColeta.paraEntidade() = PontoColetaEntity(
@@ -424,33 +394,18 @@ private fun PontoColeta.paraEntidade() = PontoColetaEntity(
     itensAceitos = itensAceitos.joinToString(";"),
     verificado = verificado,
     cnpj = Cnpj.formatar(cnpj),
-    criadoPeloUsuario = criadoPeloUsuario,
     coordenadaConfirmada = true,
 )
 
-private fun LocalizacaoBuscadaEntity.paraDominio() = Localizacao(
-    nome = nome,
-    coordenada = Coordenada(latitude, longitude),
-    cidade = if (cidadeSul == 0.0 && cidadeNorte == 0.0) null
-             else Limites(cidadeSul, cidadeNorte, cidadeOeste, cidadeLeste),
-)
+private fun LocalizacaoBuscadaEntity.paraDominio() =
+    Localizacao(nome, Coordenada(latitude, longitude))
 
 private fun Localizacao.paraEntidade(consulta: String) = LocalizacaoBuscadaEntity(
     consulta = consulta,
     nome = nome,
     latitude = coordenada.latitude,
     longitude = coordenada.longitude,
-    cidadeSul = cidade?.sul ?: 0.0,
-    cidadeNorte = cidade?.norte ?: 0.0,
-    cidadeOeste = cidade?.oeste ?: 0.0,
-    cidadeLeste = cidade?.leste ?: 0.0,
 )
-
-/** "boundingbox" da API (texto) -> Limites. Null se a API não mandou. */
-private fun LugarDto.limites(): Limites? {
-    val n = boundingbox.mapNotNull { it.toDoubleOrNull() }
-    return if (n.size == 4) Limites(sul = n[0], norte = n[1], oeste = n[2], leste = n[3]) else null
-}
 
 /** Monta um nome curto, como "Vila Mariana, São Paulo" ou "Campinas, São Paulo", em vez do endereço completo. */
 private fun LugarDto.paraDominio(): Localizacao {

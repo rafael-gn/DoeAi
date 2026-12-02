@@ -230,7 +230,6 @@ private fun ConteudoDoPonto(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Capa(
             verificado = ponto.verificado,
-            podeEditar = ponto.criadoPeloUsuario,
             onVoltar = onVoltar,
             onEditar = onEditar,
             onExcluir = onExcluir,
@@ -317,7 +316,6 @@ private fun ConteudoDoPonto(
 @Composable
 private fun Capa(
     verificado: Boolean,
-    podeEditar: Boolean,
     onVoltar: () -> Unit,
     onEditar: () -> Unit,
     onExcluir: () -> Unit,
@@ -344,31 +342,30 @@ private fun Capa(
         ) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = DoeAiCores.VerdeEscuro)
         }
-        if (podeEditar) {
-            var menuAberto by remember { mutableStateOf(false) }
-            Box(Modifier.align(Alignment.TopEnd).padding(16.dp)) {
-                IconButton(
-                    onClick = { menuAberto = true },
-                    modifier = Modifier.efeitoBotao().size(40.dp).background(Color.White, CircleShape),
-                ) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = "Mais opções", tint = DoeAiCores.VerdeEscuro)
-                }
-                DropdownMenu(
-                    expanded = menuAberto,
-                    onDismissRequest = { menuAberto = false },
-                    containerColor = Color.White,
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Editar") },
-                        leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
-                        onClick = { menuAberto = false; onEditar() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Excluir", color = DoeAiCores.Erro) },
-                        leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = DoeAiCores.Erro) },
-                        onClick = { menuAberto = false; onExcluir() },
-                    )
-                }
+        // Menu "⋮": qualquer usuário logado pode editar ou excluir um ponto de coleta
+        var menuAberto by remember { mutableStateOf(false) }
+        Box(Modifier.align(Alignment.TopEnd).padding(16.dp)) {
+            IconButton(
+                onClick = { menuAberto = true },
+                modifier = Modifier.efeitoBotao().size(40.dp).background(Color.White, CircleShape),
+            ) {
+                Icon(Icons.Filled.MoreVert, contentDescription = "Mais opções", tint = DoeAiCores.VerdeEscuro)
+            }
+            DropdownMenu(
+                expanded = menuAberto,
+                onDismissRequest = { menuAberto = false },
+                containerColor = Color.White,
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Editar") },
+                    leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                    onClick = { menuAberto = false; onEditar() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Excluir", color = DoeAiCores.Erro) },
+                    leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = DoeAiCores.Erro) },
+                    onClick = { menuAberto = false; onExcluir() },
+                )
             }
         }
         if (verificado) {

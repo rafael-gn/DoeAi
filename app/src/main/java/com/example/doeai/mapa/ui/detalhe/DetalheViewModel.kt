@@ -129,8 +129,7 @@ class DetalheViewModel(
     }
 
     fun excluirPonto() {
-        // Regra: só pontos cadastrados pelo usuário podem ser excluídos.
-        if (_uiState.value.ponto?.criadoPeloUsuario != true) return
+        // Qualquer usuário logado pode excluir um ponto (o Firestore também permite, ver firestore.rules)
         viewModelScope.launch {
             try {
                 repositorio.excluirPonto(pontoId)

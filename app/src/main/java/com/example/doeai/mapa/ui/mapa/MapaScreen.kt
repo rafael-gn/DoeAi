@@ -112,7 +112,8 @@ fun MapaConteudo(
         Cabecalho(estado, onTextoChange, onBuscar)
 
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            // Afasta o "zoom" até caber o ponto mais longe da cidade (mínimo de 1,6 km)
+            // Enquadramento inicial: cabe o ponto mais longe (até 20 km; mínimo de 1,6 km).
+            // Depois o usuário pode dar zoom com dois dedos ou com os botões + e −.
             val maisLongeMetros = estado.pontos.maxOfOrNull { it.rota.distanciaKm * 1000 } ?: 0.0
             MapaDesenhado(
                 pontos = estado.pontos,
@@ -120,6 +121,7 @@ fun MapaConteudo(
                 onPontoClick = onPontoClick,
                 modifier = Modifier.fillMaxSize(),
                 enquadramento = Enquadramento(raioVisivelMetros = maxOf(1_600.0, maisLongeMetros * 1.15)),
+                permitirZoom = true,
             )
             if (estado.carregando) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter), color = DoeAiCores.Verde)
@@ -161,7 +163,7 @@ private fun Cabecalho(
     }
 
     Column(Modifier.padding(start = Medidas.MargemTela, end = Medidas.MargemTela, top = Medidas.TopoTela, bottom = 16.dp)) {
-        TituloTela("Mapa de doações", "Pontos de coleta em toda a cidade")
+        TituloTela("Mapa de doações", "Pontos de coleta em até ${MapaViewModel.RAIO_BUSCA_KM.toInt()} km de você")
         Spacer(Modifier.height(20.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -237,7 +239,7 @@ private fun CardDaRota(
     ) {
         if (selecionado == null) {
             Text(
-                "Nenhum ponto de coleta nesta cidade. Tente outra cidade ou cadastre um ponto.",
+                "Nenhum ponto de coleta em até ${MapaViewModel.RAIO_BUSCA_KM.toInt()} km. Tente outro endereço ou cadastre um ponto.",
                 modifier = Modifier.padding(20.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = DoeAiCores.Cinza,

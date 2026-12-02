@@ -10,7 +10,8 @@ import androidx.room.RoomDatabase
     // v2: descrição, horário... + tabela de doações
     // v3: pontos criados pelo usuário + coordenada confirmada pela API
     // v4: sincronização com o Firestore (criadoPorUid, registros sem ForeignKey)
-    version = 5,
+    // v6: qualquer usuário edita/exclui pontos; busca por raio de 20 km (sem limites de cidade)
+    version = 6,
     exportSchema = false,
 )
 abstract class DoeAiDatabase : RoomDatabase() {

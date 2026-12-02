@@ -30,8 +30,6 @@ data class LugarDto(
     val lon: String,
     @SerialName("display_name") val nomeCompleto: String,
     val address: EnderecoDto? = null,
-    // Retângulo do lugar: [sul, norte, oeste, leste], como texto
-    val boundingbox: List<String> = emptyList(),
 )
 
 @Serializable
@@ -103,13 +101,6 @@ class GeocodingApi(private val client: HttpClient) {
         if (rua.isNotBlank()) parameter("street", rua)
         parameter("city", cidade)
         parameter("state", estado)
-        parameter("country", "Brasil")
-    }
-
-    /** Busca só a cidade (ex.: "Campinas", "SP"): usada para pegar os limites da cidade inteira. */
-    suspend fun buscarCidade(cidade: String, estado: String): List<LugarDto> = chamarNominatim {
-        parameter("city", cidade)
-        if (estado.isNotBlank()) parameter("state", estado)
         parameter("country", "Brasil")
     }
 

@@ -69,8 +69,8 @@ fun Doacao.paraFirestore() = mapOf(
 
 // ---------- Ponto de coleta (Mapa) ----------
 
-/** uidAtual: para saber se foi o usuário logado que cadastrou (só ele pode editar/excluir). */
-fun DocumentSnapshot.paraPonto(uidAtual: String?): PontoColetaEntity {
+/** criadoPorUid fica só como registro de quem cadastrou: qualquer usuário pode editar/excluir. */
+fun DocumentSnapshot.paraPonto(): PontoColetaEntity {
     val criadoPor = getString("criadoPorUid").orEmpty()
     return PontoColetaEntity(
         id = id.toLongOrNull() ?: 0L,
@@ -87,7 +87,6 @@ fun DocumentSnapshot.paraPonto(uidAtual: String?): PontoColetaEntity {
         itensAceitos = getString("itensAceitos").orEmpty(),
         verificado = getBoolean("verificado") ?: false,
         cnpj = getString("cnpj").orEmpty(),
-        criadoPeloUsuario = criadoPor.isNotEmpty() && criadoPor == uidAtual,
         criadoPorUid = criadoPor,
         coordenadaConfirmada = getBoolean("coordenadaConfirmada") ?: false
     )

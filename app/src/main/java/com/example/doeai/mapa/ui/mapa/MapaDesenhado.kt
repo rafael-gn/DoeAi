@@ -2,6 +2,29 @@ package com.example.doeai.mapa.ui.mapa
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.doeai.ui.animacao.efeitoBotao
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -29,16 +52,23 @@ import kotlin.math.min
  * @param raioVisivelMetros distância que cabe do usuário até a borda menor do mapa
  * @param centroVertical altura do usuário na tela (0 = topo, 1 = base); na tela de mapa
  *        fica acima do meio porque o card cobre a parte de baixo
+ * @param deslocamento quanto o usuário arrastou o mapa, em pixels
  */
 data class Enquadramento(
     val raioVisivelMetros: Double = 1_600.0,
     val centroVertical: Float = 0.42f,
+    val deslocamento: Offset = Offset.Zero,
 )
+
+// Limites do zoom: 0,5x (mais longe) até 12x (bem perto)
+private const val ZOOM_MINIMO = 0.5f
+private const val ZOOM_MAXIMO = 12f
 
 /**
  * Mapa ilustrado, desenhado com Canvas — sem Google Maps e sem chave de API.
  * As ruas são decorativas; a posição dos pinos é real, em escala,
  * calculada a partir da distância de cada ponto até o usuário.
+ * Com permitirZoom = true, dá para aproximar com dois dedos (ou botões + e −) e arrastar.
  */
 @Composable
 fun MapaDesenhado(
@@ -48,55 +78,128 @@ fun MapaDesenhado(
     modifier: Modifier = Modifier,
     enquadramento: Enquadramento = Enquadramento(),
     onMapaClick: (() -> Unit)? = null, // toque fora dos pinos (ex.: abrir o mapa real)
+    permitirZoom: Boolean = false,     // true no mapa principal; o mini mapa do detalhe fica fixo
 ) {
     val medidorDeTexto = rememberTextMeasurer()
 
-    Canvas(
-        modifier = modifier
-            .clipToBounds()
-            // pointerInput(pontos): o detector é recriado quando a lista muda.
-            .pointerInput(pontos, enquadramento, onMapaClick) {
-                detectTapGestures { toque ->
-                    val tamanho = Size(size.width.toFloat(), size.height.toFloat())
-                    val raioToque = 32.dp.toPx()
-                    val tocado = pontos.minByOrNull { (centroDoPino(it, tamanho, enquadramento, this) - toque).getDistance() }
-                    if (tocado != null &&
-                        (centroDoPino(tocado, tamanho, enquadramento, this) - toque).getDistance() <= raioToque
-                    ) {
-                        onPontoClick(tocado.ponto.id)
-                    } else {
-                        onMapaClick?.invoke()
+    // ZOOM e ARRASTO: começam do zero sempre que o enquadramento muda (ex.: o usuário trocou o CEP)
+    var zoom by remember(enquadramento) { mutableFloatStateOf(1f) }
+    var arrasto by remember(enquadramento) { mutableStateOf(Offset.Zero) }
+
+    // "vista" = enquadramento com o zoom aplicado: com zoom 2x cabe metade da distância na tela
+    val vista = enquadramento.copy(
+        raioVisivelMetros = enquadramento.raioVisivelMetros / zoom,
+        deslocamento = arrasto,
+    )
+
+    Box(modifier = modifier.clipToBounds()) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                // Gestos de zoom: pinça com dois dedos aproxima/afasta; arrastar move o mapa
+                .then(
+                    if (permitirZoom) Modifier.pointerInput(enquadramento) {
+                        detectTransformGestures { centroDosDedos, movimento, gestoDeZoom, _ ->
+                            val novoZoom = (zoom * gestoDeZoom).coerceIn(ZOOM_MINIMO, ZOOM_MAXIMO)
+                            val fator = novoZoom / zoom
+                            // Mantém parado o lugar que está entre os dedos (zoom "em volta" dos dedos)
+                            val base = Offset(size.width / 2f, size.height * enquadramento.centroVertical)
+                            val usuario = base + arrasto
+                            val novoUsuario = centroDosDedos + (usuario - centroDosDedos) * fator + movimento
+                            arrasto = novoUsuario - base
+                            zoom = novoZoom
+                        }
+                    } else Modifier
+                )
+                // pointerInput(pontos, vista): o detector é recriado quando a lista ou o zoom mudam.
+                .pointerInput(pontos, vista, onMapaClick) {
+                    detectTapGestures { toque ->
+                        val tamanho = Size(size.width.toFloat(), size.height.toFloat())
+                        val raioToque = 32.dp.toPx()
+                        val tocado = pontos.minByOrNull { (centroDoPino(it, tamanho, vista, this) - toque).getDistance() }
+                        if (tocado != null &&
+                            (centroDoPino(tocado, tamanho, vista, this) - toque).getDistance() <= raioToque
+                        ) {
+                            onPontoClick(tocado.ponto.id)
+                        } else {
+                            onMapaClick?.invoke()
+                        }
                     }
-                }
-            },
-    ) {
-        desenharFundo()
+                },
+        ) {
+            // O fundo (ruas e parque) também aumenta com o zoom e anda com o arrasto
+            val pivo = Offset(size.width / 2f, size.height * enquadramento.centroVertical)
+            withTransform({
+                translate(arrasto.x, arrasto.y)
+                scale(zoom, zoom, pivo)
+            }) {
+                desenharFundo()
+            }
 
-        val usuario = posicaoDoUsuario(size, enquadramento)
-        val selecionado = pontos.firstOrNull { it.ponto.id == selecionadoId } ?: pontos.firstOrNull()
+            val usuario = posicaoDoUsuario(size, vista)
+            val selecionado = pontos.firstOrNull { it.ponto.id == selecionadoId } ?: pontos.firstOrNull()
 
-        // 1. Rota tracejada até o ponto selecionado
-        selecionado?.let { desenharRota(usuario, projetar(it, size, enquadramento)) }
+            // 1. Rota tracejada até o ponto selecionado
+            selecionado?.let { desenharRota(usuario, projetar(it, size, vista)) }
 
-        // 2. Pinos (o selecionado por último, para ficar por cima)
-        pontos.sortedBy { it == selecionado }.forEach { ponto ->
-            desenharPino(
-                ponta = projetar(ponto, size, enquadramento),
-                numero = ponto.numero,
-                cor = if (ponto == selecionado) DoeAiCores.Laranja else DoeAiCores.Verde,
-                medidor = medidorDeTexto,
-            )
+            // 2. Pinos (o selecionado por último, para ficar por cima). Os pinos não crescem com o zoom:
+            //    só a distância entre eles muda, como num mapa de verdade.
+            pontos.sortedBy { it == selecionado }.forEach { ponto ->
+                desenharPino(
+                    ponta = projetar(ponto, size, vista),
+                    numero = ponto.numero,
+                    cor = if (ponto == selecionado) DoeAiCores.Laranja else DoeAiCores.Verde,
+                    medidor = medidorDeTexto,
+                )
+            }
+
+            // 3. Usuário
+            desenharUsuario(usuario)
         }
 
-        // 3. Usuário
-        desenharUsuario(usuario)
+        // Botões de zoom (bom para o emulador, onde a pinça com dois dedos é difícil)
+        if (permitirZoom) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 12.dp),
+            ) {
+                BotaoDoMapa(Icons.Filled.Add, "Aproximar") {
+                    zoom = (zoom * 1.5f).coerceIn(ZOOM_MINIMO, ZOOM_MAXIMO)
+                }
+                BotaoDoMapa(Icons.Filled.Remove, "Afastar") {
+                    zoom = (zoom / 1.5f).coerceIn(ZOOM_MINIMO, ZOOM_MAXIMO)
+                }
+                BotaoDoMapa(Icons.Filled.MyLocation, "Centralizar em você") {
+                    zoom = 1f
+                    arrasto = Offset.Zero
+                }
+            }
+        }
+    }
+}
+
+/** Botão redondo e branco que fica por cima do mapa. */
+@Composable
+private fun BotaoDoMapa(icone: ImageVector, descricao: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = Color.White,
+        shadowElevation = 3.dp,
+        modifier = Modifier.efeitoBotao().size(42.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icone, contentDescription = descricao, tint = DoeAiCores.VerdeEscuro)
+        }
     }
 }
 
 // ---------- Projeção: metros -> pixels ----------
 
 private fun posicaoDoUsuario(tamanho: Size, enquadramento: Enquadramento) =
-    Offset(tamanho.width / 2f, tamanho.height * enquadramento.centroVertical)
+    Offset(tamanho.width / 2f, tamanho.height * enquadramento.centroVertical) + enquadramento.deslocamento
 
 private fun projetar(ponto: PontoNoMapa, tamanho: Size, enquadramento: Enquadramento): Offset {
     val pixelsPorMetro = (min(tamanho.width, tamanho.height) / 2f) / enquadramento.raioVisivelMetros

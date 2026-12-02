@@ -8,7 +8,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.doeai.mapa.data.repository.MapaRepository
 import com.example.doeai.mapa.domain.CalculadoraDeRota
 import com.example.doeai.mapa.domain.Coordenada
-import com.example.doeai.mapa.domain.Limites
 import com.example.doeai.mapa.domain.Localizacao
 import com.example.doeai.mapa.domain.PontoColeta
 import com.example.doeai.mapa.domain.ResultadoBusca
@@ -32,23 +31,19 @@ data class PontoNoMapa(
 /**
  * Calcula distância, número e posição de cada ponto em relação ao usuário.
  * Usada pela tela de mapa e pelo mini mapa da tela de detalhe.
- * @param cidade limites da cidade buscada: entram TODOS os pontos dentro dela.
- *        Se for null (cidade desconhecida), entram os pontos até [MapaViewModel.RAIO_BUSCA_KM].
- * @param incluirSempre id de um ponto que deve aparecer mesmo fora da cidade
+ * Só entram os pontos até [MapaViewModel.RAIO_BUSCA_KM] (20 km): os mais longe NÃO aparecem no mapa.
+ * @param incluirSempre id de um ponto que deve aparecer mesmo fora do raio (o do detalhe aberto)
  */
 fun prepararPontosNoMapa(
     pontos: List<PontoColeta>,
     origem: Coordenada,
-    cidade: Limites? = null,
     incluirSempre: Long? = null,
     maxPontos: Int = 9,
 ): List<PontoNoMapa> =
     pontos
         .map { it to CalculadoraDeRota.calcular(origem, it.coordenada) }
         .filter { (ponto, rota) ->
-            val naCidade = if (cidade != null) cidade.contem(ponto.coordenada)
-                           else rota.distanciaKm <= MapaViewModel.RAIO_BUSCA_KM
-            naCidade || ponto.id == incluirSempre
+            rota.distanciaKm <= MapaViewModel.RAIO_BUSCA_KM || ponto.id == incluirSempre
         }
         .sortedBy { (_, rota) -> rota.distanciaKm }
         .take(maxPontos)
@@ -142,14 +137,14 @@ class MapaViewModel(private val repositorio: MapaRepository) : ViewModel() {
         _uiState.update { it.copy(mensagem = null) }
     }
 
-    // Mapa principal: todos os pontos da cidade buscada (até 50, do mais perto ao mais longe)
+    // Mapa principal: os pontos até 20 km (no máximo 50, do mais perto ao mais longe)
     private fun prepararPontos(pontos: List<PontoColeta>, local: Localizacao): List<PontoNoMapa> =
-        prepararPontosNoMapa(pontos, local.coordenada, cidade = local.cidade, maxPontos = MAX_PONTOS_CIDADE)
+        prepararPontosNoMapa(pontos, local.coordenada, maxPontos = MAX_PONTOS_NO_MAPA)
 
     companion object {
-        /** Raio usado só quando não deu para descobrir os limites da cidade (ex.: sem internet). */
+        /** Raio de busca: só aparecem no mapa os pontos de coleta até esta distância do usuário. */
         const val RAIO_BUSCA_KM = 20.0
-        const val MAX_PONTOS_CIDADE = 50
+        const val MAX_PONTOS_NO_MAPA = 50
 
         /** Ensina o Android a criar este ViewModel, que depende de um repositório. */
         val Factory = viewModelFactory {
