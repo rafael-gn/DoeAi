@@ -2,8 +2,6 @@ package com.example.doeai.nuvem
 
 import com.example.doeai.data.Doacao
 import com.example.doeai.data.Usuario
-import com.example.doeai.explorar.dados.Organizacao
-import com.example.doeai.explorar.dados.organizacoesIniciais
 import com.example.doeai.mapa.data.local.DoacaoEntity
 import com.example.doeai.mapa.data.local.PontoColetaEntity
 import com.google.firebase.firestore.DocumentSnapshot
@@ -67,41 +65,6 @@ fun Doacao.paraFirestore() = mapOf(
     "latitude" to latitude,
     "longitude" to longitude,
     "criadoEm" to criadoEm
-)
-
-// ---------- Organização (Explorar) ----------
-
-fun DocumentSnapshot.paraOrganizacao(): Organizacao {
-    val numero = id.toIntOrNull() ?: 0
-    // Organizações enviadas por versões antigas do app não têm latitude/longitude na nuvem:
-    // nesse caso usamos a posição da lista inicial (mesmo id)
-    val inicial = organizacoesIniciais.firstOrNull { it.id == numero }
-    return Organizacao(
-    id = numero,
-    nome = getString("nome").orEmpty(),
-    causa = getString("causa").orEmpty(),
-    latitude = getDouble("latitude") ?: inicial?.latitude ?: 0.0,
-    longitude = getDouble("longitude") ?: inicial?.longitude ?: 0.0,
-    endereco = getString("endereco").orEmpty(),
-    horario = getString("horario").orEmpty(),
-    telefone = getString("telefone").orEmpty(),
-    descricao = getString("descricao").orEmpty(),
-    aceita = getString("aceita").orEmpty(),
-    imagem = getString("imagem").orEmpty()
-    )
-}
-
-fun Organizacao.paraFirestore() = mapOf(
-    "nome" to nome,
-    "causa" to causa,
-    "latitude" to latitude,
-    "longitude" to longitude,
-    "endereco" to endereco,
-    "horario" to horario,
-    "telefone" to telefone,
-    "descricao" to descricao,
-    "aceita" to aceita,
-    "imagem" to imagem
 )
 
 // ---------- Ponto de coleta (Mapa) ----------

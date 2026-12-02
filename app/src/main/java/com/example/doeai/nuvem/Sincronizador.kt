@@ -2,7 +2,6 @@ package com.example.doeai.nuvem
 
 import android.content.Context
 import com.example.doeai.data.AppDatabase
-import com.example.doeai.explorar.dados.BancoDeDados
 import com.example.doeai.mapa.data.local.DoeAiDatabase
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -42,7 +41,6 @@ object Sincronizador {
 
         val nuvem = FirebaseFirestore.getInstance()
         val app = AppDatabase.getDatabase(contexto)
-        val explorar = BancoDeDados.pegar(contexto)
         val mapa = DoeAiDatabase.obter(contexto)
 
         // Primeira vez com um projeto Firebase novo: envia os dados iniciais
@@ -71,17 +69,6 @@ object Sincronizador {
                 // Ignora as doações de exemplo de versões antigas (doador "exemplo")
                 val doacoes = lista.documents.map { it.paraDoacao() }.filter { it.doadorUid != "exemplo" }
                 escopo.launch { app.doacaoDao().substituirTodas(doacoes) }
-            }
-        })
-
-        // Organizações do Explorar
-        ouvintes.add(nuvem.collection(Colecoes.ORGANIZACOES).addSnapshotListener { lista, _ ->
-            if (lista != null && !vazioDoCache(lista)) {
-                val organizacoes = lista.documents.map { it.paraOrganizacao() }
-                escopo.launch {
-                    explorar.organizacaoDao().inserirTodas(organizacoes)
-                    explorar.organizacaoDao().removerForaDe(organizacoes.map { it.id })
-                }
             }
         })
 

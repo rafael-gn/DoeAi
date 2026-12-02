@@ -75,7 +75,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.play.services)   // .await() nas chamadas do Firebase
 
     // Fotos das organizações pela internet (Explorar)
-    implementation(libs.coil.compose)
 
     // Ktor (API de endereços do Mapa)
     implementation(libs.ktor.client.android)

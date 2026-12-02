@@ -28,7 +28,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.doeai.explorar.detalhe.OrganizacaoDetalheScreen
 import com.example.doeai.explorar.explorar.ExplorarScreen
 import com.example.doeai.inicio.FavoritosScreen
 import com.example.doeai.inicio.InicioScreen
@@ -136,17 +135,9 @@ fun DoeAiApp() {
             // ---------- EXPLORAR ----------
             composable("explorar") {
                 ExplorarScreen(
-                    onAbrirOrganizacao = { org -> navController.navigate("organizacao/${org.id}") },
+                    // Tocar num card abre o mesmo detalhe do ponto usado pelo Mapa
+                    onAbrirPonto = { id -> navController.navigate("detalhe/$id") },
                     onVerMapa = { navController.irParaAba("mapa") }
-                )
-            }
-            composable(
-                route = "organizacao/{id}",
-                arguments = listOf(navArgument("id") { type = NavType.IntType })
-            ) {
-                OrganizacaoDetalheScreen(
-                    onVoltar = { navController.popBackStack() },
-                    onDoarAqui = { navController.navigate("nova_doacao") }
                 )
             }
 

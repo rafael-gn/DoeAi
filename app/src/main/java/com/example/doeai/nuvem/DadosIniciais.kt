@@ -1,6 +1,5 @@
 package com.example.doeai.nuvem
 
-import com.example.doeai.explorar.dados.organizacoesIniciais
 import com.example.doeai.mapa.data.repository.MapaRepository
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
@@ -10,20 +9,13 @@ import kotlinx.coroutines.tasks.await
 /**
  * DADOS INICIAIS DA NUVEM.
  * Na primeira vez que o app roda com um projeto Firebase novo, as coleções estão vazias.
- * Aqui enviamos as organizações e os pontos de coleta,
+ * Aqui enviamos os pontos de coleta iniciais,
  * sempre com ids fixos: se dois celulares enviarem ao mesmo tempo, um só sobrescreve o outro.
  */
 object DadosIniciais {
 
     suspend fun enviarSeNecessario(nuvem: FirebaseFirestore) {
         try {
-            if (vazia(nuvem, Colecoes.ORGANIZACOES)) {
-                val lote = nuvem.batch()
-                organizacoesIniciais.forEach { org ->
-                    lote.set(nuvem.collection(Colecoes.ORGANIZACOES).document(org.id.toString()), org.paraFirestore())
-                }
-                lote.commit().await()
-            }
             if (vazia(nuvem, Colecoes.PONTOS)) {
                 val lote = nuvem.batch()
                 MapaRepository.pontosIniciais.forEach { ponto ->

@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,7 +31,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -38,13 +38,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.example.doeai.explorar.Cabecalho
 import com.example.doeai.explorar.CampoTexto
 import com.example.doeai.R
-import com.example.doeai.explorar.dados.Organizacao
-import com.example.doeai.explorar.dados.organizacoesIniciais
 import com.example.doeai.explorar.sombra
 import com.example.doeai.explorar.ui.theme.Branco
 import com.example.doeai.explorar.ui.theme.Cinza
@@ -60,10 +56,11 @@ import com.example.doeai.explorar.ui.theme.Verde950
 
 // ---------------- TELA EXPLORAR ----------------
 // ÂNCORAS: a tela não sabe para onde vai. Ela só "avisa" quem a chamou
-// (o DoaAiApp) quando o usuário toca num card ou em "Ver no mapa".
+// (o DoeAiApp) quando o usuário toca num card ou em "Ver no mapa".
+// Os cards são os pontos de coleta cadastrados no Mapa (botão "Novo ponto").
 @Composable
 fun ExplorarScreen(
-    onAbrirOrganizacao: (Organizacao) -> Unit,
+    onAbrirPonto: (Long) -> Unit,
     onVerMapa: () -> Unit,
     viewModel: ExplorarViewModel = viewModel()
 ) {
@@ -79,7 +76,7 @@ fun ExplorarScreen(
         encontradas = encontradas,
         aoMudarBusca = viewModel::mudarBusca,
         aoMudarFiltro = viewModel::mudarFiltro,
-        onAbrirOrganizacao = onAbrirOrganizacao,
+        onAbrirPonto = onAbrirPonto,
         onVerMapa = onVerMapa
     )
 }
@@ -90,10 +87,10 @@ fun ExplorarScreen(
 fun ExplorarConteudo(
     busca: String,
     filtroSelecionado: String,
-    encontradas: List<Organizacao>,
+    encontradas: List<ItemExplorar>,
     aoMudarBusca: (String) -> Unit,
     aoMudarFiltro: (String) -> Unit,
-    onAbrirOrganizacao: (Organizacao) -> Unit,
+    onAbrirPonto: (Long) -> Unit,
     onVerMapa: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -105,7 +102,7 @@ fun ExplorarConteudo(
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)
     ) {
         item {
-            Cabecalho(titulo = "Procurar", subtitulo = "Encontre quem faz o bem perto de você")
+            Cabecalho(titulo = "Procurar", subtitulo = "Pontos de coleta cadastrados pela comunidade")
         }
 
         // Campo de busca (branco, com sombra leve e ícone de lupa)
@@ -113,7 +110,7 @@ fun ExplorarConteudo(
             CampoTexto(
                 valor = busca,
                 aoMudar = aoMudarBusca,
-                exemplo = "Busque por organização ou causa",
+                exemplo = "Busque por nome, categoria ou item",
                 corFundo = Branco,
                 corBorda = Linha,
                 altura = 48.dp,
@@ -144,7 +141,7 @@ fun ExplorarConteudo(
             }
         }
 
-        // Resumo: "3 organizações encontradas" + "Ver no mapa"
+        // Resumo: "3 pontos de coleta" + "Ver no mapa"
         item {
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -154,8 +151,10 @@ fun ExplorarConteudo(
                     .padding(bottom = 11.dp)
             ) {
                 Row {
-                    Text("${encontradas.size} organizações", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Verde950)
-                    Text(" encontradas", fontSize = 13.sp, color = Cinza)
+                    Text(
+                        if (encontradas.size == 1) "1 ponto de coleta" else "${encontradas.size} pontos de coleta",
+                        fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Verde950
+                    )
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -168,12 +167,24 @@ fun ExplorarConteudo(
             }
         }
 
-        // Cards das organizações
+        // Lista vazia: explica como aparecer aqui
+        if (encontradas.isEmpty()) {
+            item {
+                Text(
+                    "Nenhum ponto de coleta encontrado.\nCadastre um na aba Mapa, no botão \"Novo ponto\".",
+                    color = Cinza,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(vertical = 24.dp)
+                )
+            }
+        }
+
+        // Cards dos pontos de coleta
         // key = id: o Compose sabe qual card é qual.
         // animateItem(): ao filtrar, os cards somem/aparecem e mudam de lugar suavemente.
-        items(encontradas, key = { org -> org.id }) { org ->
+        items(encontradas, key = { item -> item.id }) { item ->
             Column(modifier = Modifier.animateItem()) {
-                CardOrganizacao(organizacao = org, onClick = { onAbrirOrganizacao(org) })
+                CardPonto(item = item, onClick = { onAbrirPonto(item.id) })
                 Spacer(Modifier.height(10.dp))
             }
         }
@@ -202,9 +213,9 @@ fun Chip(texto: String, selecionado: Boolean, onClick: () -> Unit) {
     )
 }
 
-// ---------------- CARD DE UMA ORGANIZAÇÃO ----------------
+// ---------------- CARD DE UM PONTO DE COLETA ----------------
 @Composable
-fun CardOrganizacao(organizacao: Organizacao, onClick: () -> Unit) {
+fun CardPonto(item: ItemExplorar, onClick: () -> Unit) {
     val formato = RoundedCornerShape(18.dp)
 
     Row(
@@ -218,34 +229,36 @@ fun CardOrganizacao(organizacao: Organizacao, onClick: () -> Unit) {
             .clickable { onClick() }
             .padding(9.dp)
     ) {
-        // Foto carregada da internet com a biblioteca Coil
-        AsyncImage(
-            // crossfade: a foto aparece suavemente quando termina de carregar
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(organizacao.imagem)
-                .crossfade(true)
-                .build(),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
+        // Pontos cadastrados não têm foto: mostramos a inicial do nome num quadrado verde
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
-                .width(88.dp)
-                .height(98.dp)
+                .width(72.dp)
+                .height(82.dp)
                 .clip(RoundedCornerShape(13.dp))
                 .background(Verde50)
-        )
+        ) {
+            Text(
+                text = item.nome.take(1).uppercase(),
+                color = Verde700,
+                fontFamily = Manrope,
+                fontWeight = FontWeight.Bold,
+                fontSize = 30.sp
+            )
+        }
 
         Spacer(Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = organizacao.causa.uppercase(),
+                text = item.categoria.uppercase(),
                 color = Verde700,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.5.sp
             )
             Text(
-                text = organizacao.nome,
+                text = item.nome,
                 color = Verde950,
                 fontFamily = Manrope,
                 fontWeight = FontWeight.SemiBold,
@@ -255,13 +268,14 @@ fun CardOrganizacao(organizacao: Organizacao, onClick: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.ic_location), contentDescription = null, tint = Cinza, modifier = Modifier.size(13.dp))
                 Spacer(Modifier.width(3.dp))
-                Text(organizacao.endereco, color = Cinza, fontSize = 12.sp, lineHeight = 15.sp)
+                Text(item.endereco, color = Cinza, fontSize = 12.sp, lineHeight = 15.sp)
             }
             Spacer(Modifier.height(8.dp))
             Row {
-                Text(organizacao.distancia, color = Tinta, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(item.distancia, color = Tinta, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(8.dp))
-                Text(organizacao.horario, color = Verde700, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                // Verde se está aberto agora; cinza se está fechado
+                Text(item.horario, color = if (item.aberto) Verde700 else Cinza, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -278,10 +292,13 @@ fun ExplorarScreenPreview() {
         ExplorarConteudo(
             busca = "",
             filtroSelecionado = "Todos",
-            encontradas = organizacoesIniciais,
+            encontradas = listOf(
+                ItemExplorar(1, "Apoio a famílias", "Casa do Bem", "Rua França Pinto, 218 · Vila Mariana", "400 m", "Aberto agora, até 18h", true),
+                ItemExplorar(2, "Combate à fome", "Mesa Solidária", "Av. Lins de Vasconcelos, 980 · Cambuci", "2,1 km", "Fechado agora", false)
+            ),
             aoMudarBusca = {},
             aoMudarFiltro = {},
-            onAbrirOrganizacao = {},
+            onAbrirPonto = {},
             onVerMapa = {}
         )
     }

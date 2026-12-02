@@ -1,5 +1,5 @@
 [versions]
-agp = "8.13.2"
+agp = "8.12.2"
 kotlin = "2.2.20"
 ksp = "2.2.20-2.0.4"
 coreKtx = "1.16.0"
@@ -9,7 +9,6 @@ iconsCore = "1.7.8"
 lifecycle = "2.9.0"
 navigation = "2.9.0"
 room = "2.7.1"
-coil = "2.7.0"
 firebaseBom = "34.4.0"
 googleServices = "4.4.4"
 coroutinesPlayServices = "1.10.2"
@@ -33,7 +32,6 @@ androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = 
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 androidx-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
-coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
 firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }

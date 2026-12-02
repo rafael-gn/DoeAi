@@ -29,10 +29,7 @@ service cloud.firestore {
         (resource.data.doadorUid == request.auth.uid || resource.data.doadorUid == 'exemplo');
     }
 
-    // Organizações, pontos de coleta e doações registradas nos pontos: compartilhados
-    match /organizacoes/{id} {
-      allow read, write: if logado();
-    }
+    // Pontos de coleta (aparecem no Mapa, no Explorar e na Nova doação) e doações registradas nos pontos
     match /pontos/{id} {
       allow read, write: if logado();
     }

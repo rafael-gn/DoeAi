@@ -8,7 +8,6 @@ object Colecoes {
     const val USUARIOS = "usuarios"            // perfis (um documento por uid)
     const val FAVORITOS = "favoritos"          // subcoleção: usuarios/{uid}/favoritos
     const val DOACOES = "doacoes"              // doações de todos os usuários
-    const val ORGANIZACOES = "organizacoes"    // organizações do Explorar
     const val PONTOS = "pontos"                // pontos de coleta do Mapa
     const val DOACOES_PONTOS = "doacoes_pontos" // doações registradas num ponto do Mapa
 }
