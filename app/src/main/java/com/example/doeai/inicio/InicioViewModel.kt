@@ -17,6 +17,8 @@ import com.example.doeai.mapa.domain.ResultadoBusca
 import com.example.doeai.mapa.ui.formatarKm
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import com.example.doeai.ui.notificacoes.notificacoesDoInstituto
 import kotlinx.coroutines.launch
 
 /**
@@ -31,6 +33,10 @@ class InicioViewModel(application: Application) : AndroidViewModel(application) 
 
     // Usuário logado: o Início mostra "Olá, Rafael!" e as iniciais no avatar
     val usuario: Flow<Usuario?> = repositorio.usuario
+
+    // Número em cima do sino (só para instituto): doações para os seus pontos ainda "Aguardando"
+    val notificacoesPendentes: Flow<Int> =
+        notificacoesDoInstituto(repositorio, mapa).map { lista -> lista.count { it.pendente } }
 
     // Localização do usuário (salva no Room). A mesma usada no Mapa e no Explorar.
     val localizacao: Flow<Localizacao> = mapa.observarLocalizacaoDoUsuario()

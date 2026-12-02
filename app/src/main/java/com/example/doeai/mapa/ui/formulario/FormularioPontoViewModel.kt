@@ -7,7 +7,12 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.doeai.data.AppDatabase
+import com.example.doeai.data.PerfilRepository
+import com.example.doeai.data.Usuario
 import com.example.doeai.mapa.data.repository.MapaRepository
+import com.example.doeai.nuvem.Conta
+import kotlinx.coroutines.flow.Flow
 import com.example.doeai.mapa.domain.Cnpj
 import com.example.doeai.mapa.domain.HorarioFuncionamento
 import com.example.doeai.mapa.domain.PontoColeta
@@ -38,6 +43,10 @@ data class FormularioUiState(
     val fecha: String = "18:00",
     val dias: Set<DayOfWeek> = HorarioFuncionamento.COMERCIAL.dias,
     val itens: String = "",
+    // ---- Instituto (conta com CNPJ) ----
+    val meuCnpj: String = "",               // CNPJ da conta logada ("" = pessoa: não vê a caixa de seleção)
+    val validarDoacoes: Boolean = false,    // caixa "Validar as doações deste ponto"
+    val vinculadoAOutro: Boolean = false,   // o ponto já é validado por OUTRO instituto (CNPJ travado)
     val erros: Map<Campo, String> = emptyMap(),
     val mensagem: String? = null,
     val salvo: Boolean = false,            // a tela observa e fecha o formulário
@@ -46,6 +55,7 @@ data class FormularioUiState(
 class FormularioPontoViewModel(
     savedStateHandle: SavedStateHandle,
     private val repositorio: MapaRepository,
+    usuario: Flow<Usuario?>,                 // conta logada: para saber se tem CNPJ vinculado
 ) : ViewModel() {
 
     /** -1 = cadastro novo; qualquer outro valor = edição do ponto com esse id. */
@@ -59,6 +69,24 @@ class FormularioPontoViewModel(
 
     init {
         if (pontoId != SEM_ID) carregar()
+        // Guarda o CNPJ da conta: se existir, a tela mostra a caixa "Validar as doações deste ponto"
+        viewModelScope.launch {
+            usuario.collect { conta -> _uiState.update { it.copy(meuCnpj = conta?.cnpj.orEmpty()) } }
+        }
+    }
+
+    /**
+     * Caixa "Validar as doações deste ponto" (só para instituto).
+     * Marcada: o CNPJ do ponto passa a ser o da conta e o instituto recebe as notificações das doações.
+     */
+    fun alternarValidacao(marcado: Boolean) {
+        _uiState.update {
+            it.copy(
+                validarDoacoes = marcado,
+                cnpj = if (marcado) it.meuCnpj else it.cnpj,
+                erros = it.erros - Campo.CNPJ,
+            )
+        }
     }
 
     private fun carregar() {
@@ -71,11 +99,14 @@ class FormularioPontoViewModel(
             }
             original = ponto
             val (rua, bairro) = MapaRepository.separarEndereco(ponto.endereco)
+            val meuUid = Conta.uidAtual.orEmpty()
             _uiState.update {
                 it.copy(
                     carregando = false,
                     nome = ponto.nome,
                     cnpj = ponto.cnpj,
+                    validarDoacoes = ponto.institutoUid.isNotBlank() && ponto.institutoUid == meuUid,
+                    vinculadoAOutro = ponto.institutoUid.isNotBlank() && ponto.institutoUid != meuUid,
                     categoria = ponto.categoria,
                     rua = rua,
                     bairro = bairro,
@@ -174,6 +205,12 @@ class FormularioPontoViewModel(
                     itensAceitos = separarItens(estado.itens),
                     verificado = false, // só a equipe do DoeAí verifica organizações
                     cnpj = Cnpj.formatar(estado.cnpj),
+                    // Quem valida as doações: eu (caixa marcada), o instituto que já validava, ou ninguém
+                    institutoUid = when {
+                        estado.validarDoacoes -> Conta.uidAtual.orEmpty()
+                        estado.vinculadoAOutro -> anterior?.institutoUid.orEmpty()
+                        else -> ""
+                    },
                 )
                 repositorio.salvarPonto(ponto)
                 _uiState.update { it.copy(salvo = true) }
@@ -197,7 +234,11 @@ class FormularioPontoViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = checkNotNull(this[APPLICATION_KEY])
-                FormularioPontoViewModel(createSavedStateHandle(), MapaRepository.criar(app))
+                FormularioPontoViewModel(
+                    createSavedStateHandle(),
+                    MapaRepository.criar(app),
+                    PerfilRepository(AppDatabase.getDatabase(app)).usuario,
+                )
             }
         }
 
@@ -209,6 +250,9 @@ class FormularioPontoViewModel(
             when {
                 e.cnpj.isBlank() -> erros[Campo.CNPJ] = "Informe o CNPJ da organização"
                 !Cnpj.valido(e.cnpj) -> erros[Campo.CNPJ] = "CNPJ inválido. Confira os números."
+                // Evita doação falsa: só o instituto dono do CNPJ pode validar as doações do ponto
+                e.validarDoacoes && Cnpj.limpar(e.cnpj) != Cnpj.limpar(e.meuCnpj) ->
+                    erros[Campo.CNPJ] = "Para validar as doações, o CNPJ do ponto tem que ser o da sua conta"
             }
             if (e.categoria.isBlank()) erros[Campo.CATEGORIA] = "Informe a categoria"
             if (e.rua.isBlank()) erros[Campo.RUA] = "Informe a rua e o número"

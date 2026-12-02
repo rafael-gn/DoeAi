@@ -39,6 +39,7 @@ import com.example.doeai.nuvem.Conta
 import com.example.doeai.nuvem.Sincronizador
 import com.example.doeai.ui.animacao.efeitoBotao
 import com.example.doeai.ui.conta.LoginScreen
+import com.example.doeai.ui.notificacoes.NotificacoesScreen
 import com.example.doeai.ui.novadoacao.NovaDoacaoScreen
 import com.example.doeai.ui.perfil.DoacoesScreen
 import com.example.doeai.ui.perfil.EditarPerfilScreen
@@ -128,8 +129,14 @@ fun DoeAiApp() {
             composable("inicio") {
                 InicioScreen(
                     onQueroDoar = { navController.navigate("nova_doacao") },
-                    onAbrirPerfil = { navController.irParaAba("perfil") }
+                    onAbrirPerfil = { navController.irParaAba("perfil") },
+                    onAbrirNotificacoes = { navController.navigate("notificacoes") }
                 )
+            }
+
+            // ---------- NOTIFICAÇÕES (só instituto, pelo sino do Início) ----------
+            composable("notificacoes") {
+                NotificacoesScreen(onVoltar = { navController.popBackStack() })
             }
 
             // ---------- EXPLORAR ----------

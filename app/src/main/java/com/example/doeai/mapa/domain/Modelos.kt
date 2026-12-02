@@ -35,7 +35,11 @@ data class PontoColeta(
     val itensAceitos: List<String> = emptyList(),
     val verificado: Boolean = false,
     val cnpj: String = "",                    // "12.345.678/0001-95" ("" nos pontos iniciais)
-)
+    val institutoUid: String = "",            // instituto que confirma as doações deste ponto ("" = ninguém)
+) {
+    /** true = as doações para este ponto são confirmadas por um instituto (com CNPJ vinculado). */
+    val validaDoacoes: Boolean get() = institutoUid.isNotBlank()
+}
 
 /** Uma doação que o usuário registrou que vai levar a um ponto. */
 data class Doacao(

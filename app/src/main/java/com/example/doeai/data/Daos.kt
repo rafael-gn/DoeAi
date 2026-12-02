@@ -45,6 +45,14 @@ abstract class DoacaoDao {
         removerForaDe(doacoes.map { it.id })
     }
 
+    // Todas as doações (a tela de notificações filtra as que foram para os pontos do instituto)
+    @Query("SELECT * FROM doacoes ORDER BY criadoEm DESC")
+    abstract fun todas(): Flow<List<Doacao>>
+
+    // O instituto confirmou o recebimento: "Aguardando" -> "Confirmado"
+    @Query("UPDATE doacoes SET status = :status WHERE id = :id")
+    abstract suspend fun atualizarStatus(id: String, status: String)
+
     @Query("DELETE FROM doacoes WHERE id NOT IN (:ids)")
     abstract suspend fun removerForaDe(ids: List<String>)
 

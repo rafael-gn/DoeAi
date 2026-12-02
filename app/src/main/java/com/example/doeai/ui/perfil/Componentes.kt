@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.doeai.data.Doacao
+import com.example.doeai.data.StatusDoacao
 import com.example.doeai.data.Usuario
 
 // =====================================================================
@@ -94,15 +95,16 @@ fun DoacaoItem(doacao: Doacao) {
             )
         }
         Spacer(Modifier.width(8.dp))
-        // Etiqueta de status ("Entregue")
+        // Etiqueta de status: "Aguardando" (laranja) até o instituto confirmar; "Confirmado" (verde) depois
+        val confirmado = doacao.status == StatusDoacao.CONFIRMADO
         Text(
             text = doacao.status,
             modifier = Modifier
-                .background(CorVerdeClaro, RoundedCornerShape(50))
+                .background(if (confirmado) CorVerdeClaro else CorPessego, RoundedCornerShape(50))
                 .padding(horizontal = 10.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
-            color = CorVerde
+            color = if (confirmado) CorVerde else Color(0xFFA95238)
         )
     }
 }
@@ -220,11 +222,11 @@ val usuarioDeExemplo = Usuario(
 
 val doacoesDeExemplo = listOf(
     Doacao(titulo = "Roupas de inverno", instituicao = "Casa do Bem", data = "2025-06-12",
-        status = "Entregue", categoria = "Roupas", pessoasImpactadas = 4),
+        status = "Confirmado", categoria = "Roupas", pessoasImpactadas = 4),
     Doacao(titulo = "Cesta de alimentos", instituicao = "Mesa Solidária", data = "2025-05-28",
-        status = "Entregue", categoria = "Alimentos", pessoasImpactadas = 5),
+        status = "Confirmado", categoria = "Alimentos", pessoasImpactadas = 5),
     Doacao(titulo = "Estante de madeira", instituicao = "Instituto Recomeço", data = "2025-04-04",
-        status = "Entregue", categoria = "Móveis", pessoasImpactadas = 2),
+        status = "Confirmado", categoria = "Móveis", pessoasImpactadas = 2),
     Doacao(titulo = "Kit de higiene", instituicao = "Casa do Bem", data = "2025-04-01",
-        status = "Entregue", categoria = "Outros", pessoasImpactadas = 3)
+        status = "Confirmado", categoria = "Outros", pessoasImpactadas = 3)
 )

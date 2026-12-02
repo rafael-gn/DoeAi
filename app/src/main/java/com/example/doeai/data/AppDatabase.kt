@@ -10,7 +10,7 @@ import androidx.room.RoomDatabase
  * As telas leem daqui (funciona até sem internet); o Sincronizador mantém tudo atualizado.
  * v3: contas de usuário (uid) e doações compartilhadas entre todos.
  */
-@Database(entities = [Usuario::class, Doacao::class, Favorito::class], version = 3, exportSchema = false)
+@Database(entities = [Usuario::class, Doacao::class, Favorito::class], version = 4, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun usuarioDao(): UsuarioDao

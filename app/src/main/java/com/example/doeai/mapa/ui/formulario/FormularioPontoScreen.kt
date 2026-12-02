@@ -3,6 +3,7 @@ package com.example.doeai.mapa.ui.formulario
 import com.example.doeai.ui.animacao.efeitoBotao
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -72,6 +75,7 @@ fun FormularioPontoScreen(
         onAlternarDia = viewModel::alternarDia,
         onSalvar = viewModel::salvar,
         onMensagemExibida = viewModel::mensagemExibida,
+        onAlternarValidacao = viewModel::alternarValidacao,
     )
 }
 
@@ -85,6 +89,7 @@ fun FormularioPontoConteudo(
     onAlternarDia: (DayOfWeek) -> Unit,
     onSalvar: () -> Unit,
     onMensagemExibida: () -> Unit,
+    onAlternarValidacao: (Boolean) -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(estado.mensagem) {
@@ -129,8 +134,43 @@ fun FormularioPontoConteudo(
             Secao("Organização")
             CampoTexto("Nome *", estado.nome, estado.erros[Campo.NOME]) { onMudar(Campo.NOME, it) }
             // O CNPJ é conferido pelos dígitos verificadores (regra oficial da Receita Federal)
-            CampoTexto("CNPJ *", estado.cnpj, estado.erros[Campo.CNPJ], dica = "Ex.: 12.345.678/0001-95") {
+            // Travado quando a caixa está marcada (usa o CNPJ da conta) ou quando outro instituto valida o ponto
+            CampoTexto(
+                "CNPJ *", estado.cnpj, estado.erros[Campo.CNPJ], dica = "Ex.: 12.345.678/0001-95",
+                habilitado = !estado.validarDoacoes && !estado.vinculadoAOutro,
+            ) {
                 onMudar(Campo.CNPJ, it)
+            }
+
+            if (estado.vinculadoAOutro) {
+                // Outro instituto já confirma as doações deste ponto: ninguém mais muda o CNPJ
+                Text(
+                    "As doações deste ponto já são validadas por outro instituto. O CNPJ não pode ser alterado.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = DoeAiCores.Cinza,
+                )
+            } else if (estado.meuCnpj.isNotBlank()) {
+                // Só aparece para conta de instituto (com CNPJ vinculado no cadastro)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onAlternarValidacao(!estado.validarDoacoes) },
+                ) {
+                    Checkbox(
+                        checked = estado.validarDoacoes,
+                        onCheckedChange = onAlternarValidacao,
+                        colors = CheckboxDefaults.colors(checkedColor = DoeAiCores.Verde),
+                    )
+                    Column {
+                        Text("Validar as doações deste ponto", color = DoeAiCores.VerdeEscuro)
+                        Text(
+                            "Você recebe uma notificação a cada doação e confirma quando ela chegar. CNPJ da sua conta: ${estado.meuCnpj}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DoeAiCores.Cinza,
+                        )
+                    }
+                }
             }
             CampoTexto("Categoria *", estado.categoria, estado.erros[Campo.CATEGORIA], dica = "Ex.: Apoio a famílias") {
                 onMudar(Campo.CATEGORIA, it)
@@ -223,11 +263,13 @@ private fun CampoTexto(
     dica: String? = null,
     linhaUnica: Boolean = true,
     teclado: KeyboardType = KeyboardType.Text,
+    habilitado: Boolean = true,
     onValorChange: (String) -> Unit,
 ) {
     OutlinedTextField(
         value = valor,
         onValueChange = onValorChange,
+        enabled = habilitado,
         label = { Text(rotulo) },
         placeholder = if (dica != null) { { Text(dica, color = DoeAiCores.Cinza) } } else null,
         isError = erro != null,

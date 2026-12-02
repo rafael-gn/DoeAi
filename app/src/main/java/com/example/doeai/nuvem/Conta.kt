@@ -34,9 +34,10 @@ object Conta {
 
     /**
      * Cria a conta e o perfil dela na coleção "usuarios" do Firestore.
+     * @param cnpj "" para pessoa; preenchido (já validado) para conta de INSTITUTO
      * @return null se deu certo, ou a mensagem de erro para mostrar na tela.
      */
-    suspend fun cadastrar(nome: String, email: String, senha: String): String? = tentar {
+    suspend fun cadastrar(nome: String, email: String, senha: String, cnpj: String = ""): String? = tentar {
         val resultado = auth.createUserWithEmailAndPassword(email.trim(), senha).await()
         val uid = resultado.user?.uid ?: error("Conta sem uid")
         val hoje = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -48,7 +49,8 @@ object Conta {
                     "email" to email.trim(),
                     "formaContato" to "WhatsApp",
                     "telefone" to "",
-                    "membroDesde" to hoje
+                    "membroDesde" to hoje,
+                    "cnpj" to cnpj
                 )
             ).await()
     }

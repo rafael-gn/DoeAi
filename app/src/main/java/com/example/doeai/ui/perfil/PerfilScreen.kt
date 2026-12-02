@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.Business
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
@@ -150,6 +151,10 @@ fun PerfilConteudo(
                     "Forma de contato",
                     "${usuario.formaContato} • ${usuario.telefone}"
                 )
+                // Conta de instituto: mostra o CNPJ vinculado no cadastro
+                if (usuario.ehInstituto) {
+                    LinhaInformacao(Icons.Outlined.Business, "Instituto • CNPJ", usuario.cnpj)
+                }
             }
         }
 

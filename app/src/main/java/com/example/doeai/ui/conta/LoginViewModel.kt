@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.doeai.mapa.domain.Cnpj
 import com.example.doeai.nuvem.Conta
 import com.example.doeai.nuvem.Sincronizador
 import kotlinx.coroutines.launch
@@ -28,6 +29,10 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     var senha by mutableStateOf("")
         private set
 
+    // CNPJ é opcional: preenchido, a conta vira de um INSTITUTO (pode confirmar doações)
+    var cnpj by mutableStateOf("")
+        private set
+
     // Mensagem que aparece em vermelho acima do botão (null = sem erro)
     var erro by mutableStateOf<String?>(null)
         private set
@@ -39,6 +44,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     fun alterarNome(valor: String) { nome = valor; erro = null }
     fun alterarEmail(valor: String) { email = valor; erro = null }
     fun alterarSenha(valor: String) { senha = valor; erro = null }
+    fun alterarCnpj(valor: String) { cnpj = valor.uppercase().take(18); erro = null }
 
     fun trocarModo() {
         criandoConta = !criandoConta
@@ -54,6 +60,8 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             criandoConta && nome.isBlank() -> "Informe seu nome"
             !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> "E-mail inválido (ex.: nome@email.com)"
             senha.length < 6 -> "A senha precisa ter pelo menos 6 caracteres"
+            // Só confere o CNPJ se a pessoa preencheu (o campo não é obrigatório)
+            criandoConta && cnpj.isNotBlank() && !Cnpj.valido(cnpj) -> "CNPJ inválido. Confira os números ou deixe em branco."
             else -> null
         }
         if (erro != null) return
@@ -61,7 +69,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         carregando = true
         viewModelScope.launch {
             val mensagemDeErro =
-                if (criandoConta) Conta.cadastrar(nome, email, senha)
+                if (criandoConta) Conta.cadastrar(nome, email, senha, cnpj = if (cnpj.isBlank()) "" else Cnpj.formatar(cnpj))
                 else Conta.entrar(email, senha)
 
             carregando = false

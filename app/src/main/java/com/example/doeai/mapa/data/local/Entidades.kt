@@ -26,6 +26,7 @@ data class PontoColetaEntity(
     val itensAceitos: String,        // "Roupas;Alimentos;Higiene"
     val verificado: Boolean,
     val cnpj: String = "",
+    val institutoUid: String = "",             // conta do instituto que VALIDA as doações deste ponto ("" = ninguém)
     val criadoPorUid: String = "",             // uid de quem cadastrou ("" = ponto inicial do app); só registro
     // false = coordenada aproximada; o app consulta a API para achar a posição real da rua.
     val coordenadaConfirmada: Boolean = false,

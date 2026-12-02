@@ -21,7 +21,8 @@ fun DocumentSnapshot.paraUsuario() = Usuario(
     email = getString("email").orEmpty(),
     formaContato = getString("formaContato") ?: "WhatsApp",
     telefone = getString("telefone").orEmpty(),
-    membroDesde = getString("membroDesde").orEmpty()
+    membroDesde = getString("membroDesde").orEmpty(),
+    cnpj = getString("cnpj").orEmpty()
 )
 
 fun Usuario.paraFirestore() = mapOf(
@@ -29,7 +30,8 @@ fun Usuario.paraFirestore() = mapOf(
     "email" to email,
     "formaContato" to formaContato,
     "telefone" to telefone,
-    "membroDesde" to membroDesde
+    "membroDesde" to membroDesde,
+    "cnpj" to cnpj
 )
 
 // ---------- Doação (Nova doação / Início / Perfil) ----------
@@ -48,7 +50,9 @@ fun DocumentSnapshot.paraDoacao() = Doacao(
     localNome = getString("localNome").orEmpty(),
     latitude = getDouble("latitude") ?: 0.0,
     longitude = getDouble("longitude") ?: 0.0,
-    criadoEm = getLong("criadoEm") ?: 0L
+    criadoEm = getLong("criadoEm") ?: 0L,
+    // Na nuvem o pontoId fica como texto: as regras de segurança usam ele para achar o ponto
+    pontoId = getString("pontoId")?.toLongOrNull() ?: 0L
 )
 
 fun Doacao.paraFirestore() = mapOf(
@@ -64,7 +68,8 @@ fun Doacao.paraFirestore() = mapOf(
     "localNome" to localNome,
     "latitude" to latitude,
     "longitude" to longitude,
-    "criadoEm" to criadoEm
+    "criadoEm" to criadoEm,
+    "pontoId" to pontoId.toString()
 )
 
 // ---------- Ponto de coleta (Mapa) ----------
@@ -87,6 +92,7 @@ fun DocumentSnapshot.paraPonto(): PontoColetaEntity {
         itensAceitos = getString("itensAceitos").orEmpty(),
         verificado = getBoolean("verificado") ?: false,
         cnpj = getString("cnpj").orEmpty(),
+        institutoUid = getString("institutoUid").orEmpty(),
         criadoPorUid = criadoPor,
         coordenadaConfirmada = getBoolean("coordenadaConfirmada") ?: false
     )
@@ -106,6 +112,7 @@ fun PontoColetaEntity.paraFirestore() = mapOf(
     "itensAceitos" to itensAceitos,
     "verificado" to verificado,
     "cnpj" to cnpj,
+    "institutoUid" to institutoUid,
     "criadoPorUid" to criadoPorUid,
     "coordenadaConfirmada" to coordenadaConfirmada
 )

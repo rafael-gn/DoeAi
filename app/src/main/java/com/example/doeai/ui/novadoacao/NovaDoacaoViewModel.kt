@@ -128,6 +128,7 @@ class NovaDoacaoViewModel(application: Application) : AndroidViewModel(applicati
                     titulo = item.descricao.trim(),
                     descricao = item.material,
                     instituicao = ponto.nome,       // ponto de coleta escolhido na lista
+                    pontoId = ponto.id,             // o instituto deste ponto recebe a notificação
                     data = hoje,
                     status = "Aguardando",
                     categoria = categoriaDoMaterial(item.material),

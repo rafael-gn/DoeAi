@@ -107,6 +107,20 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
+        // CNPJ (opcional) só aparece ao criar conta: identifica se é uma pessoa ou um instituto
+        if (viewModel.criandoConta) {
+            OutlinedTextField(
+                value = viewModel.cnpj,
+                onValueChange = viewModel::alterarCnpj,
+                label = { Text("CNPJ (opcional)") },
+                placeholder = { Text("00.000.000/0000-00") },
+                singleLine = true,
+                supportingText = { Text("Preencha só se você representa um instituto que recebe doações") },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
         // Erro de validação ou do Firebase (ex.: "Senha incorreta")
         viewModel.erro?.let { mensagem ->
             Text(mensagem, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.fillMaxWidth())

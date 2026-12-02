@@ -377,6 +377,7 @@ private fun PontoColetaEntity.paraDominio() = PontoColeta(
     itensAceitos = itensAceitos.split(";").map { it.trim() }.filter { it.isNotEmpty() },
     verificado = verificado,
     cnpj = cnpj,
+    institutoUid = institutoUid,
 )
 
 private fun PontoColeta.paraEntidade() = PontoColetaEntity(
@@ -394,6 +395,7 @@ private fun PontoColeta.paraEntidade() = PontoColetaEntity(
     itensAceitos = itensAceitos.joinToString(";"),
     verificado = verificado,
     cnpj = Cnpj.formatar(cnpj),
+    institutoUid = institutoUid,
     coordenadaConfirmada = true,
 )
 

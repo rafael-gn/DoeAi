@@ -297,6 +297,9 @@ private fun SeletorPonto(
                             Column {
                                 Text(ponto.nome, color = CorTexto)
                                 Text(ponto.endereco, fontSize = 12.sp, color = CorTextoCinza)
+                                if (ponto.validaDoacoes) {
+                                    Text("✓ O instituto confirma o recebimento", fontSize = 12.sp, color = CorVerde)
+                                }
                             }
                         },
                         onClick = {

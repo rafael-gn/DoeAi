@@ -30,6 +30,7 @@ class PerfilRepository(banco: AppDatabase) {
     val disponiveis: Flow<List<Doacao>> = doacaoDao.disponiveis()           // de todo mundo (Início)
     val favoritas: Flow<List<Doacao>> = doacaoDao.favoritas()
     val favoritosIds: Flow<List<String>> = favoritoDao.ids()
+    val todasDoacoes: Flow<List<Doacao>> = doacaoDao.todas()              // notificações do instituto
 
     suspend fun atualizarUsuario(usuario: Usuario) {
         val comUid = usuario.copy(uid = uid)
@@ -44,6 +45,16 @@ class PerfilRepository(banco: AppDatabase) {
         val comId = doacoes.map { it.copy(id = colecao.document().id, doadorUid = uid) }
         doacaoDao.salvarTodas(comId)
         comId.forEach { colecao.document(it.id).set(it.paraFirestore()) }
+    }
+
+    /**
+     * O instituto confirmou que recebeu a doação: "Aguardando" -> "Confirmado".
+     * O doador vê a mudança no Perfil dele (o Sincronizador traz a alteração da nuvem).
+     * As regras do Firestore só deixam fazer isso o instituto dono do ponto da doação.
+     */
+    suspend fun confirmarDoacao(doacaoId: String) {
+        doacaoDao.atualizarStatus(doacaoId, StatusDoacao.CONFIRMADO)
+        nuvem.collection(Colecoes.DOACOES).document(doacaoId).update("status", StatusDoacao.CONFIRMADO)
     }
 
     // Coração do Início e da aba Favoritos: marca ou desmarca (cada conta tem os seus)

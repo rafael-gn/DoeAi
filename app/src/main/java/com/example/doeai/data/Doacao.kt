@@ -17,12 +17,19 @@ data class Doacao(
     val categoria: String = "Outros",      // "Roupas", "Alimentos", "Móveis" ou "Outros"
     val instituicao: String = "",          // ex.: "Casa do Bem" ou "A definir"
     val data: String = "",                 // formato "aaaa-mm-dd" (assim o ORDER BY ordena certo)
-    val status: String = "Aguardando",     // "Aguardando" ou "Entregue"
+    val status: String = "Aguardando",     // "Aguardando" -> "Confirmado" (quando o instituto confirma)
     val pessoasImpactadas: Int = 0,
     val doadorUid: String = "",            // quem doou (uid do Firebase)
     val doadorNome: String = "",           // nome de quem doou (aparece nos cards)
     val localNome: String = "",            // ex.: "Vila Mariana, São Paulo"
     val latitude: Double = 0.0,            // onde a doação está (para o "Perto de você")
     val longitude: Double = 0.0,
-    val criadoEm: Long = 0L
+    val criadoEm: Long = 0L,
+    val pontoId: Long = 0L                 // ponto de coleta escolhido na Nova doação (0 = nenhum)
 )
+
+/** Status possíveis de uma doação. */
+object StatusDoacao {
+    const val AGUARDANDO = "Aguardando"    // criada pelo doador, ainda não recebida
+    const val CONFIRMADO = "Confirmado"    // o instituto do ponto confirmou que recebeu
+}

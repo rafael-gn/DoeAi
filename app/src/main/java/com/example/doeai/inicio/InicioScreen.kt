@@ -79,7 +79,10 @@ fun HomeScreen(
     userName: String,
     favoritos: Set<String>,
     onFavoritoClick: (Donation) -> Unit,
-    onAvatarClick: () -> Unit
+    onAvatarClick: () -> Unit,
+    mostrarSino: Boolean = false,      // só conta de instituto (com CNPJ) vê o sino
+    pendentes: Int = 0,                // doações esperando confirmação
+    onSinoClick: () -> Unit = {}
 ) {
 
     // Estado da rolagem: usado pelo "Ver todas" de "Perto de você"
@@ -148,6 +151,31 @@ fun HomeScreen(
                 }
 
                 Spacer(modifier = Modifier.weight(1f))
+
+                // SINO: só aparece para instituto. O número mostra quantas doações esperam confirmação.
+                if (mostrarSino) {
+                    IconButton(
+                        modifier = Modifier.efeitoBotao(),
+                        onClick = onSinoClick
+                    ) {
+                        BadgedBox(
+                            badge = {
+                                if (pendentes > 0) {
+                                    Badge(containerColor = Orange) { Text(pendentes.toString()) }
+                                }
+                            }
+                        ) {
+                            Icon(
+                                Icons.Default.Notifications,
+                                contentDescription = "Notificações",
+                                tint = TextGreen,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(10.dp))
+                }
 
                 Box(
                     modifier = Modifier.efeitoBotao()
@@ -765,6 +793,7 @@ fun DonationCard(
 fun InicioScreen(
     onQueroDoar: () -> Unit,
     onAbrirPerfil: () -> Unit,
+    onAbrirNotificacoes: () -> Unit,
     viewModel: InicioViewModel = viewModel()
 ) {
 
@@ -773,6 +802,7 @@ fun InicioScreen(
     val pertoDeVoce by viewModel.pertoDeVoce.collectAsState(initial = emptyList())
     val localizacao by viewModel.localizacao.collectAsState(initial = null)
     val favoritosSet = idsFavoritos.toSet()
+    val pendentes by viewModel.notificacoesPendentes.collectAsState(initial = 0)
 
     var selectedCategory by remember { mutableStateOf("Todos") }
 
@@ -796,6 +826,9 @@ fun InicioScreen(
         onFavoritoClick = { doacao ->
             viewModel.alternarFavorito(doacao, jaEraFavorito = doacao.id in favoritosSet)
         },
-        onAvatarClick = onAbrirPerfil
+        onAvatarClick = onAbrirPerfil,
+        mostrarSino = usuario?.ehInstituto == true,
+        pendentes = pendentes,
+        onSinoClick = onAbrirNotificacoes
     )
 }

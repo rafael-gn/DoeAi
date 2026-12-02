@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.Schedule
@@ -410,6 +411,11 @@ private fun CartaoDeInformacoes(
         if (ponto.cnpj.isNotBlank()) {
             HorizontalDivider(color = DoeAiCores.Borda, modifier = Modifier.padding(horizontal = 16.dp))
             LinhaDeInformacao(Icons.Outlined.Badge, "CNPJ", ponto.cnpj)
+        }
+        if (ponto.validaDoacoes) {
+            // O instituto deste CNPJ confirma cada doação recebida (evita doação falsa)
+            HorizontalDivider(color = DoeAiCores.Borda, modifier = Modifier.padding(horizontal = 16.dp))
+            LinhaDeInformacao(Icons.Outlined.VerifiedUser, "Doações", "Confirmadas pelo instituto ao chegarem")
         }
         if (ponto.telefone.isNotBlank()) {
             HorizontalDivider(color = DoeAiCores.Borda, modifier = Modifier.padding(horizontal = 16.dp))
