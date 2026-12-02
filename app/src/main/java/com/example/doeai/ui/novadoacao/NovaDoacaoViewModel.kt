@@ -38,10 +38,9 @@ val TIPOS_DE_MATERIAL = listOf(
 data class ItemDoacao(
     val id: Int,
     val material: String = "",
-    val descricao: String = "",
-    val fotoUri: String? = null
+    val descricao: String = ""
 ) {
-    // Material e descrição são obrigatórios. A foto é opcional.
+    // Material e descrição são obrigatórios.
     fun estaCompleto(): Boolean = material.isNotBlank() && descricao.isNotBlank()
 }
 
@@ -104,10 +103,6 @@ class NovaDoacaoViewModel(application: Application) : AndroidViewModel(applicati
     fun alterarDescricao(id: Int, descricao: String) {
         // Até 60 letras: é o título que aparece nos cards
         atualizarItem(id) { item -> item.copy(descricao = limitar(descricao, 60)) }
-    }
-
-    fun alterarFoto(id: Int, fotoUri: String) {
-        atualizarItem(id) { item -> item.copy(fotoUri = fotoUri) }
     }
 
     /** Confere os itens. Se estiver tudo certo, salva no banco e depois chama aoTerminar. */

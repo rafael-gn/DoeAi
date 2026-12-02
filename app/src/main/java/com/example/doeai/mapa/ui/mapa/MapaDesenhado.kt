@@ -18,6 +18,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,10 +52,12 @@ import kotlin.math.min
  * @param raioVisivelMetros distância que cabe do usuário até a borda menor do mapa
  * @param centroVertical altura do usuário na tela (0 = topo, 1 = base); na tela de mapa
  *        fica acima do meio porque o card cobre a parte de baixo
+ * @param deslocamento quanto o mapa foi arrastado, em pixels (sempre dentro dos limites do desenho)
  */
 data class Enquadramento(
     val raioVisivelMetros: Double = 1_600.0,
     val centroVertical: Float = 0.42f,
+    val deslocamento: Offset = Offset.Zero,
 )
 
 // Limites do zoom: 1x (enquadra todos os pontos até 20 km) até 12x (bem perto).
@@ -65,8 +69,8 @@ private const val ZOOM_MAXIMO = 12f
  * Mapa ilustrado, desenhado com Canvas — sem Google Maps e sem chave de API.
  * As ruas são decorativas; a posição dos pinos é real, em escala,
  * calculada a partir da distância de cada ponto até o usuário.
- * Com permitirZoom = true, dá para aproximar com dois dedos (ou botões + e −).
- * O mapa fica TRAVADO: não dá para arrastar; o zoom é sempre em volta do usuário (bolinha azul).
+ * Com permitirZoom = true, dá para aproximar com dois dedos (ou botões + e −) e,
+ * com zoom, arrastar o mapa — mas só até a borda do desenho: nunca aparece fundo vazio.
  */
 @Composable
 fun MapaDesenhado(
@@ -80,22 +84,35 @@ fun MapaDesenhado(
 ) {
     val medidorDeTexto = rememberTextMeasurer()
 
-    // ZOOM: volta para 1x sempre que o enquadramento muda (ex.: o usuário trocou o CEP)
+    // ZOOM e ARRASTO: voltam ao normal sempre que o enquadramento muda (ex.: o usuário trocou o CEP)
     var zoom by remember(enquadramento) { mutableFloatStateOf(1f) }
+    var arrasto by remember(enquadramento) { mutableStateOf(Offset.Zero) }
+    var tamanhoDoMapa by remember { mutableStateOf(Size.Zero) }
 
-    // "vista" = enquadramento com o zoom aplicado: com zoom 2x cabe metade da distância na tela
-    val vista = enquadramento.copy(raioVisivelMetros = enquadramento.raioVisivelMetros / zoom)
+    // Muda o zoom e já corrige o arrasto, para o desenho continuar cobrindo a tela
+    fun aplicarZoom(novo: Float) {
+        zoom = novo.coerceIn(ZOOM_MINIMO, ZOOM_MAXIMO)
+        arrasto = limitarArrasto(arrasto, zoom, tamanhoDoMapa, enquadramento)
+    }
 
-    Box(modifier = modifier.clipToBounds()) {
+    // "vista" = enquadramento com o zoom e o arrasto aplicados:
+    // com zoom 2x cabe metade da distância na tela
+    val vista = enquadramento.copy(
+        raioVisivelMetros = enquadramento.raioVisivelMetros / zoom,
+        deslocamento = arrasto,
+    )
+
+    Box(modifier = modifier.clipToBounds().onSizeChanged { tamanhoDoMapa = Size(it.width.toFloat(), it.height.toFloat()) }) {
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                // Gesto de zoom: pinça com dois dedos aproxima/afasta.
-                // O movimento de arrastar é IGNORADO: o mapa não sai do lugar.
+                // Gestos: pinça com dois dedos aproxima/afasta; arrastar move o mapa,
+                // mas limitarArrasto() não deixa passar da borda do desenho.
                 .then(
                     if (permitirZoom) Modifier.pointerInput(enquadramento) {
-                        detectTransformGestures { _, _, gestoDeZoom, _ ->
+                        detectTransformGestures { _, movimento, gestoDeZoom, _ ->
                             zoom = (zoom * gestoDeZoom).coerceIn(ZOOM_MINIMO, ZOOM_MAXIMO)
+                            arrasto = limitarArrasto(arrasto + movimento, zoom, tamanhoDoMapa, enquadramento)
                         }
                     } else Modifier
                 )
@@ -116,7 +133,7 @@ fun MapaDesenhado(
                 },
         ) {
             // O fundo (ruas, quarteirões, parques e lago) aumenta junto com o zoom
-            desenharFundo(zoom = zoom, pivo = posicaoDoUsuario(size, enquadramento))
+            desenharFundo(zoom = zoom, pivo = posicaoDoUsuario(size, enquadramento.copy(deslocamento = Offset.Zero)), arrasto = arrasto)
 
             val usuario = posicaoDoUsuario(size, vista)
             val selecionado = pontos.firstOrNull { it.ponto.id == selecionadoId } ?: pontos.firstOrNull()
@@ -147,18 +164,32 @@ fun MapaDesenhado(
                     .align(Alignment.CenterEnd)
                     .padding(end = 12.dp),
             ) {
-                BotaoDoMapa(Icons.Filled.Add, "Aproximar") {
-                    zoom = (zoom * 1.5f).coerceIn(ZOOM_MINIMO, ZOOM_MAXIMO)
-                }
-                BotaoDoMapa(Icons.Filled.Remove, "Afastar") {
-                    zoom = (zoom / 1.5f).coerceIn(ZOOM_MINIMO, ZOOM_MAXIMO)
-                }
-                BotaoDoMapa(Icons.Filled.MyLocation, "Voltar ao zoom normal") {
+                BotaoDoMapa(Icons.Filled.Add, "Aproximar") { aplicarZoom(zoom * 1.5f) }
+                BotaoDoMapa(Icons.Filled.Remove, "Afastar") { aplicarZoom(zoom / 1.5f) }
+                BotaoDoMapa(Icons.Filled.MyLocation, "Voltar ao normal") {
                     zoom = 1f
+                    arrasto = Offset.Zero
                 }
             }
         }
     }
+}
+
+/**
+ * LIMITE DO ARRASTO: o desenho (que vai de 0 a 1 na largura e na altura) aumenta com o zoom
+ * em volta do usuário. Aqui garantimos que as bordas do desenho nunca entrem na tela:
+ * - borda esquerda <= 0 e borda direita >= largura;
+ * - borda de cima <= 0 e borda de baixo >= altura.
+ * Com zoom 1x o desenho tem exatamente o tamanho da tela, então não dá para arrastar.
+ */
+private fun limitarArrasto(arrasto: Offset, zoom: Float, tela: Size, enquadramento: Enquadramento): Offset {
+    if (tela == Size.Zero) return Offset.Zero
+    val pivo = Offset(tela.width / 2f, tela.height * enquadramento.centroVertical)
+    val sobra = zoom - 1f   // quanto o desenho passou do tamanho da tela
+    return Offset(
+        x = arrasto.x.coerceIn(-(tela.width - pivo.x) * sobra, pivo.x * sobra),
+        y = arrasto.y.coerceIn(-(tela.height - pivo.y) * sobra, pivo.y * sobra),
+    )
 }
 
 /** Botão redondo e branco que fica por cima do mapa. */
@@ -180,7 +211,7 @@ private fun BotaoDoMapa(icone: ImageVector, descricao: String, onClick: () -> Un
 // ---------- Projeção: metros -> pixels ----------
 
 private fun posicaoDoUsuario(tamanho: Size, enquadramento: Enquadramento) =
-    Offset(tamanho.width / 2f, tamanho.height * enquadramento.centroVertical)
+    Offset(tamanho.width / 2f, tamanho.height * enquadramento.centroVertical) + enquadramento.deslocamento
 
 private fun projetar(ponto: PontoNoMapa, tamanho: Size, enquadramento: Enquadramento): Offset {
     val pixelsPorMetro = (min(tamanho.width, tamanho.height) / 2f) / enquadramento.raioVisivelMetros
@@ -209,11 +240,11 @@ private fun centroDoPino(
  * (fração da largura/altura) e cada ponto passa pelo zoom em volta do usuário (pivô).
  * Quanto mais zoom, mais detalhes aparecem: ruas menores e quarteirões.
  */
-private fun DrawScope.desenharFundo(zoom: Float, pivo: Offset) {
-    // 0..1 -> pixels, com o zoom aplicado em volta do pivô
+private fun DrawScope.desenharFundo(zoom: Float, pivo: Offset, arrasto: Offset) {
+    // 0..1 -> pixels, com o zoom aplicado em volta do pivô e depois o arrasto
     fun p(x: Float, y: Float): Offset {
         val semZoom = Offset(x * size.width, y * size.height)
-        return pivo + (semZoom - pivo) * zoom
+        return pivo + (semZoom - pivo) * zoom + arrasto
     }
 
     drawRect(DoeAiCores.FundoMapa)

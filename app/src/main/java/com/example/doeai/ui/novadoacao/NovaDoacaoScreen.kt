@@ -5,9 +5,6 @@ package com.example.doeai.ui.novadoacao
 
 import com.example.doeai.ui.animacao.efeitoBotao
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -86,7 +83,6 @@ fun NovaDoacaoScreen(
                     podeRemover = itens.size > 1,
                     onMaterialChange = { viewModel.alterarMaterial(item.id, it) },
                     onDescricaoChange = { viewModel.alterarDescricao(item.id, it) },
-                    onFotoEscolhida = { viewModel.alterarFoto(item.id, it) },
                     onRemover = { viewModel.removerItem(item.id) }
                 )
             }
@@ -171,7 +167,7 @@ private fun CardInformativo() {
     }
 }
 
-// Card de UM item: material, descrição e foto
+// Card de UM item: material e descrição
 @Composable
 private fun CardItem(
     numero: Int,
@@ -180,7 +176,6 @@ private fun CardItem(
     podeRemover: Boolean,
     onMaterialChange: (String) -> Unit,
     onDescricaoChange: (String) -> Unit,
-    onFotoEscolhida: (String) -> Unit,
     onRemover: () -> Unit
 ) {
     Card(
@@ -241,7 +236,6 @@ private fun CardItem(
                 )
             )
 
-            SeletorFoto(fotoUri = item.fotoUri, onFotoEscolhida = onFotoEscolhida)
         }
     }
 }
@@ -361,68 +355,5 @@ private fun SeletorMaterial(
     }
     if (erro) {
         Text("Escolha o tipo de material", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-    }
-}
-
-// Área "Adicionar foto do produto": abre a galeria do Android
-@Composable
-private fun SeletorFoto(
-    fotoUri: String?,
-    onFotoEscolhida: (String) -> Unit
-) {
-    // Photo Picker oficial do Android: não precisa pedir permissão
-    val abrirGaleria = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        // uri é null se o usuário fechar a galeria sem escolher
-        if (uri != null) onFotoEscolhida(uri.toString())
-    }
-
-    val temFoto = fotoUri != null
-
-    Surface(
-        onClick = {
-            abrirGaleria.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-            )
-        },
-        shape = RoundedCornerShape(16.dp),
-        color = CorMenta.copy(alpha = 0.4f),
-        border = BorderStroke(1.dp, CorVerde.copy(alpha = 0.25f)),
-        modifier = Modifier.efeitoBotao().fillMaxWidth().padding(top = 8.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(CorMenta, RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (temFoto) Icons.Filled.Check else Icons.Filled.Add,
-                    contentDescription = null,
-                    tint = CorVerde
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    if (temFoto) "Foto adicionada" else "Adicionar foto do produto",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    color = CorTexto
-                )
-                Text("JPG ou PNG • boa iluminação", fontSize = 11.sp, color = CorTextoCinza)
-            }
-            Text(
-                if (temFoto) "Trocar" else "Escolher",
-                color = CorVerde,
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp
-            )
-        }
     }
 }
