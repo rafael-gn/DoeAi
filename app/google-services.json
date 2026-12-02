@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "202151221222",
+    "project_id": "doeai-75094",
+    "storage_bucket": "doeai-75094.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:202151221222:android:8e5494a4194c9ef93b2827",
+        "android_client_info": {
+          "package_name": "com.example.doeai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBcUh0uszzQuAbKAZSbv2bm6cO_kDVskOg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
