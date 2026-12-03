@@ -163,3 +163,7 @@ O ícone em alta resolução está em [`docs/icone-doeai-512.png`](docs/icone-do
 ## Documentação da entrega
 - **Relatório técnico:** decisões de projeto, bibliotecas, justificativa do banco, desafios e soluções.
 - **Diário de IA:** registro do uso de IA durante o desenvolvimento.
+
+## Link FireBase
+
+https://console.firebase.google.com
