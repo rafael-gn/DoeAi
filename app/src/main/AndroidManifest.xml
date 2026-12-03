@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Internet: API de endereços do Mapa e fotos do Explorar -->
+    <!-- Internet: API de endereços do Mapa (Ktor) e Firebase (login e banco na nuvem) -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -22,5 +22,4 @@
             </intent-filter>
         </activity>
     </application>
-
 </manifest>
